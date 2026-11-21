@@ -7,8 +7,18 @@ import { BANCO_PECAS, type FichaPeca, PRODUTO_DIDATICO, fichasDoProduto } from '
 import { PRODUTOS, type Produto, type RackConfig } from './modelo.ts';
 import { baixar, nomeArquivo } from './documentos.ts';
 import { h } from './painel.ts';
+import { icone } from './icones.ts';
+
+/** As três vistas de uma peça: sozinha, na sequência da montagem e no produto inteiro (com um anel) */
+export interface VistasPeca {
+  isolada?: string;
+  sequencia?: string;
+  produto?: string;
+}
 
 export interface ApiCatalogoPecas {
+  /** As três vistas de cada classe (quando há 3D); sem isso, só a imagem de `imagens` */
+  vistas?: (cfg: RackConfig, classes: ClassePeca[]) => Map<ClassePeca, VistasPeca>;
   atual: () => RackConfig;
   /** Imagens das classes com o produto montado (vazio sem 3D) */
   imagens: (cfg: RackConfig, classes: ClassePeca[]) => Map<ClassePeca, string>;
@@ -77,12 +87,49 @@ export function bancoPecasCsv(cfg: RackConfig): string {
 }
 
 /** Cartão de uma peça (tela e manual); `irPara` deixa clicar no produto da lista "Usada em" */
-export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { quantidade: number; perfis: string[] }, irPara?: (p: Produto) => void, banco?: (f: FichaPeca) => void): HTMLElement {
+/** Imagem da peça com as abas Peça · Na montagem · No produto */
+function galeria(f: FichaPeca, v: VistasPeca): HTMLElement {
+  const abas: [keyof VistasPeca, string, string][] = (
+    [
+      ['isolada', 'Peça', 'A peça sozinha'],
+      ['sequencia', 'Na montagem', 'Com as peças que vêm antes dela, na ordem da montagem'],
+      ['produto', 'No produto', 'O produto inteiro, com um anel onde ela fica'],
+    ] as [keyof VistasPeca, string, string][]
+  ).filter(([k]) => v[k]);
+  const img = h('img', { class: 'rc-peca-img', src: v[abas[0][0]]!, alt: `${f.nome}: ${abas[0][2].toLowerCase()}` }) as HTMLImageElement;
+  const botoes = abas.map(([k, nome, dica], i) =>
+    h(
+      'button',
+      {
+        type: 'button',
+        class: `rc-peca-aba${i === 0 ? ' ativo' : ''}`,
+        'aria-pressed': String(i === 0),
+        title: dica,
+        onclick: (ev: Event) => {
+          img.src = v[k]!;
+          img.alt = `${f.nome}: ${dica.toLowerCase()}`;
+          for (const b of botoes) {
+            b.classList.toggle('ativo', b === ev.currentTarget);
+            b.setAttribute('aria-pressed', String(b === ev.currentTarget));
+          }
+        },
+      },
+      nome,
+    ),
+  );
+  return h('div', { class: 'rc-peca-galeria' }, img, abas.length > 1 ? h('div', { class: 'rc-peca-abas', role: 'group', 'aria-label': 'Vista da peça' }, ...botoes) : null);
+}
+
+export function cartaoPeca(f: FichaPeca, imagem: string | VistasPeca | undefined, uso?: { quantidade: number; perfis: string[] }, irPara?: (p: Produto) => void, banco?: (f: FichaPeca) => void): HTMLElement {
   const linha = (rotulo: string, texto: string) => h('p', {}, h('b', {}, `${rotulo} `), texto);
   return h(
     'article',
     { class: 'rc-peca' },
-    imagem ? h('img', { class: 'rc-peca-img', src: imagem, alt: `${f.nome} em destaque na estrutura` }) : h('div', { class: 'rc-peca-img sem' }, f.classe ? 'não usada neste projeto' : 'não aparece no 3D'),
+    typeof imagem === 'object' && (imagem.isolada || imagem.sequencia || imagem.produto)
+      ? galeria(f, imagem)
+      : typeof imagem === 'string'
+        ? h('img', { class: 'rc-peca-img', src: imagem, alt: `${f.nome} em destaque na estrutura` })
+        : h('div', { class: 'rc-peca-img sem' }, f.classe ? 'não usada neste projeto' : 'não aparece no 3D'),
     h(
       'div',
       { class: 'rc-peca-txt' },
@@ -94,12 +141,16 @@ export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { qua
       linha('Como se monta:', f.comoMonta),
       linha('O que conferir:', f.cuidados),
       h(
-        'p',
+        'div',
         { class: 'rc-peca-onde' },
-        h('b', {}, 'Usada em: '),
-        ...f.produtos.flatMap((p, i) => [i ? ', ' : '', irPara ? h('button', { type: 'button', class: 'rc-link', onclick: () => irPara(p) }, PRODUTO_DIDATICO[p].nome) : PRODUTO_DIDATICO[p].nome]),
+        h('span', { class: 'rc-peca-onde-rot' }, 'Usada em'),
+        ...f.produtos.map((p) =>
+          irPara
+            ? h('button', { type: 'button', class: 'rc-chip-prod', title: `Ver a peça no ${PRODUTO_DIDATICO[p].nome}`, onclick: () => irPara(p) }, PRODUTO_DIDATICO[p].nome)
+            : h('span', { class: 'rc-chip-prod' }, PRODUTO_DIDATICO[p].nome),
+        ),
       ),
-      banco ? h('button', { type: 'button', class: 'rc-link rc-peca-banco', onclick: () => banco(f) }, '📚 Desenhos, peso e capacidade no banco de produtos') : null,
+      banco ? h('button', { type: 'button', class: 'rc-btn rc-peca-banco', onclick: () => banco(f), title: 'Abre a página da peça no banco de produtos' }, icone('livro'), 'Desenhos, peso e capacidade') : null,
       uso ? h('p', { class: 'rc-peca-uso' }, `Neste projeto: ${uso.quantidade.toLocaleString('pt-BR')} un.${uso.perfis.length ? ` · ${uso.perfis.slice(0, 4).join(', ')}${uso.perfis.length > 4 ? '…' : ''}` : ''}`) : null,
     ),
   );
@@ -112,7 +163,7 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas, ini
   const corpo = h('div', { class: 'rc-pecas-corpo' });
   const chips = h('div', { class: 'rc-inicio-prod-lista', role: 'tablist' });
   const campoBusca = h('input', { type: 'search', class: 'rc-pecas-busca', placeholder: 'Buscar peça (ex.: montante, trava, roletes)…', 'aria-label': 'Buscar peça' }) as HTMLInputElement;
-  let imgsCache = new Map<string, Map<ClassePeca, string>>();
+  let imgsCache = new Map<string, Map<ClassePeca, string | VistasPeca>>();
   const irPara = (p: Produto) => {
     produto = p;
     desenhar();
@@ -165,14 +216,15 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas, ini
     const lista = h('div', { class: 'rc-pecas-lista' }, h('p', { class: 'rc-dica-txt' }, 'Gerando as imagens…'));
     const atual = produto;
     corpo.replaceChildren(
-      h('section', { class: 'rc-pecas-produto' }, h('h3', {}, d.nome), h('p', {}, d.texto), h('p', { class: 'rc-dica-txt' }, d.acesso), h('button', { type: 'button', class: 'rc-btn', onclick: () => api.manual(atual) }, '📘 Manual didático deste produto (imprimir / PDF)')),
+      h('section', { class: 'rc-pecas-produto' }, h('h3', {}, d.nome), h('p', {}, d.texto), h('p', { class: 'rc-dica-txt' }, d.acesso), h('button', { type: 'button', class: 'rc-btn', onclick: () => api.manual(atual) }, icone('documento'), 'Manual didático deste produto (imprimir / PDF)')),
       lista,
       vazio,
     );
     // as imagens saem da vista 3D (guardadas por produto enquanto a janela está aberta): deixa a janela aparecer antes
     setTimeout(() => {
       if (produto !== atual) return;
-      const imgs = imgsCache.get(atual) ?? api.imagens(base, fichas.map((f) => f.classe).filter((c): c is ClassePeca => !!c));
+      const classes = fichas.map((f) => f.classe).filter((c): c is ClassePeca => !!c);
+      const imgs: Map<ClassePeca, string | VistasPeca> = imgsCache.get(atual) ?? (api.vistas ? api.vistas(base, classes) : api.imagens(base, classes));
       imgsCache.set(atual, imgs);
       lista.replaceChildren(
         ...fichas.map((f) => {

@@ -19,7 +19,13 @@ import { cenaParaPlanta, svgPlantaGalpao } from './plantaGalpao.ts';
 import { baseadoEmPortaPaletes, type CargaPosicao, type RackConfig } from './modelo.ts';
 import { Caminhada, type Obstaculo2D } from './motor/caminhada.ts';
 import { caixa, cilindro } from './motor/geometrias.ts';
-import { type Caixa, type Quat, type V3, QUAT_ID, comprimento, corLinear, corSrgb, esfericaDe, girar, interpolar, normalizar, quatEixo, quatMult, raioCaixa, somar, escalar, subtrair, vetorDe } from './motor/matematica.ts';
+import { type Caixa, type Quat, type V3, QUAT_ID, comprimento, corLinear, corSrgb, esfericaDe, girar, interpolar, normalizar, quatEixo, quatMult, raioCaixa, somar, escalar, subtrair, vetorDe, vetorial } from './motor/matematica.ts';
+
+/** Vistas extras de uma peça no catálogo: ela sozinha e o produto inteiro com um anel marcando onde ela fica */
+export interface VistasExtras {
+  isolada?: string;
+  produto?: string;
+}
 import { type Material, Linhas3D, Lote3D, Motor, type Objeto3D, Rotulo3D, material } from './motor/motor.ts';
 import { Orbita } from './motor/orbita.ts';
 import { GARFO_CONTRA, GARFO_RETRATIL, type Parte, caminhao, carrinho, contrabalancada, pessoa, retratil } from './modelos3d.ts';
@@ -302,6 +308,10 @@ export class Cena3D {
     realceClasse?: ClassePeca;
     /** …e, dela, só estas peças (chave classe + centro); sem isso, a classe inteira */
     realcePecas?: Set<string>;
+    /** Catálogo em sequência: só estas classes aparecem (as peças até a destacada, somando conforme a montagem) */
+    classesVisiveis?: Set<ClassePeca>;
+    /** Catálogo em sequência: só as peças deste recorte (um pedaço da estrutura em volta do exemplo) */
+    recorte?: (p: PecaBim) => boolean;
   } | null = null;
   /** A câmera acompanha a montagem; desliga quando a pessoa mexe na vista */
   private cameraGuiada = true;
@@ -872,9 +882,10 @@ export class Cena3D {
   /**
    * Imagens do catálogo de peças: o produto inteiro montado (sem galpão, tema claro) com uma classe de peça
    * em destaque, enquadrando um trecho de até ~5 m em volta de um exemplo dela. `base` é o projeto já com o
-   * produto escolhido. Devolve classe → JPEG (data URL); a cena volta como estava.
+   * produto escolhido. Com `ordem` (as classes na sequência da montagem) cada imagem mostra só as peças até a
+   * destacada, somando a cada passo. Devolve classe → JPEG (data URL); a cena volta como estava.
    */
-  capturarPecas(base: RackConfig, classes: ClassePeca[], largura = 640, altura = 420): Map<ClassePeca, string> {
+  capturarPecas(base: RackConfig, classes: ClassePeca[], largura = 640, altura = 420, ordem?: ClassePeca[], extras?: Map<ClassePeca, VistasExtras>): Map<ClassePeca, string> {
     const r = new Map<ClassePeca, string>();
     if (!this.cfg) return r;
     const cfgOriginal = this.cfg;
@@ -904,16 +915,61 @@ export class Cena3D {
         // peças altas (coluna, pilar): o raio vem da largura, para mostrar um quadro e não o bloco inteiro
         const pegada = ref.s[1] > 2500 ? Math.max(ref.s[0], ref.s[2]) : ref.rotX ? Math.max(ref.s[0], ref.s[2] * Math.abs(Math.cos(ref.rotX))) : grande;
         const raio = Math.min(5000, Math.max(1500, pegada * 1.5));
-        const amostra = daClasse.filter((p) => Math.abs(p.c[0] - ref.c[0]) < raio && Math.abs(p.c[2] - ref.c[2]) < raio && (ref.s[1] > 2500 || Math.abs(p.c[1] - ref.c[1]) < raio));
-        this.montagem = { etapa: 0, t: 1e9, tocando: false, espera: 0, pecas: [], etapas, atuais: [], duracao: 0, lotes: new Map(), origem: [0, 0], corLong: BRANCO, realceClasse: classe, realcePecas: new Set(amostra.map(chavePeca)) };
+        // em sequência (com a ordem das peças): um pedaço da estrutura em volta do exemplo (~6 m de frente, um bloco de
+        // fundo, a parte de baixo), mostrando só as peças até esta, somadas na ordem da montagem
+        const sequencia = !!ordem?.includes(classe);
+        const base = (p: PecaBim) => p.c[1] - p.s[1] / 2;
+        const teto = Math.max(4500, base(ref) + 2500);
+        const recorte = sequencia ? (p: PecaBim) => p.c[0] >= ref.c[0] - 700 && p.c[0] <= ref.c[0] + 5600 && p.c[2] >= ref.c[2] - 700 && p.c[2] <= ref.c[2] + 2600 && base(p) < teto : undefined;
+        const visiveis = sequencia ? new Set(ordem!.slice(0, ordem!.indexOf(classe) + 1)) : undefined;
+        const amostra = daClasse.filter((p) => Math.abs(p.c[0] - ref.c[0]) < raio && Math.abs(p.c[2] - ref.c[2]) < raio && (ref.s[1] > 2500 || Math.abs(p.c[1] - ref.c[1]) < raio) && (!recorte || recorte(p)));
+        this.montagem = { etapa: 0, t: 1e9, tocando: false, espera: 0, pecas: [], etapas, atuais: [], duracao: 0, lotes: new Map(), origem: [0, 0], corLong: BRANCO, realceClasse: classe, realcePecas: new Set(amostra.map(chavePeca)), classesVisiveis: visiveis, recorte };
         this.reconstruir();
         const alto = ref.s[1] > 5000 || (!!ref.rotX && grande > 5000);
-        const { p, alvo } = this.enquadrar(amostra, [-0.55, 0.45, -0.8], grande < 600 ? 1.0 : 1.3, alto ? 2.2 : Math.max(0.7, grande / 2000), alto ? 4500 : Infinity);
+        // em sequência, enquadra o pedaço inteiro (o mesmo lugar de uma imagem para a outra)
+        const pedaco = recorte ? pecas.filter((p) => recorte(p) && (!visiveis || visiveis.has(p.classe)) && (p.classe === classe || !['protetor', 'guardRail', 'tela', 'guiaPiso'].includes(p.classe))) : [];
+        // a primeira peça da sequência (sapata) sozinha no chão: de perto, nela
+        const { p, alvo } = recorte && pedaco.length && (visiveis?.size ?? 0) > 1
+          ? this.enquadrar(pedaco, [-0.6, 0.45, -0.75], 1.2, 1.1, teto)
+          : this.enquadrar(amostra, [-0.55, 0.45, -0.8], grande < 600 ? 1.35 : 1.6, alto ? 2.6 : Math.max(0.7, grande / 2000), alto ? 4500 : Infinity);
         cam.posicao = p;
         cam.alvo = alvo;
         this.cortarParedes();
         this.motor.renderizar();
         r.set(classe, canvas.toDataURL('image/jpeg', 0.85));
+        if (!extras) continue;
+        const vistas: VistasExtras = {};
+        // 1) a peça sozinha (na cor dela), de perto
+        const so = chavePeca(ref);
+        this.montagem = { ...this.montagem!, realcePecas: new Set<string>(), classesVisiveis: new Set([classe]), recorte: (q: PecaBim) => chavePeca(q) === so };
+        this.reconstruir();
+        // enquadramento justo na peça (as altas, só o trecho de baixo, para o perfil aparecer)
+        {
+          const [ox, oz] = this.montagem?.origem ?? [0, 0];
+          const cs = Math.abs(Math.cos(ref.rotX || ref.rotZ || 0));
+          const sn = Math.abs(Math.sin(ref.rotX || ref.rotZ || 0));
+          const [sx, sy, sz] = ref.s;
+          const ext: V3 = ref.rotX ? [sx, cs * sy + sn * sz, sn * sy + cs * sz] : ref.rotZ ? [cs * sx + sn * sy, sn * sx + cs * sy, sz] : [sx, sy, sz];
+          const y0 = ref.c[1] - ext[1] / 2;
+          const altura = Math.min(ext[1], 2600);
+          const alvo: V3 = [(ox + ref.c[0]) * MM, (y0 + altura / 2) * MM, (oz + ref.c[2]) * MM];
+          const raio = Math.max(0.12, (Math.hypot(ext[0], altura, ext[2]) / 2) * MM);
+          const dist = (raio / Math.tan((cam.fov * Math.PI) / 360)) * 1.2 / Math.min(1, cam.aspecto);
+          cam.alvo = alvo;
+          cam.posicao = somar(alvo, escalar(normalizar([-0.6, 0.42, -0.75]), dist));
+        }
+        this.motor.renderizar();
+        vistas.isolada = canvas.toDataURL('image/jpeg', 0.85);
+        // 2) o produto inteiro, com o exemplo em destaque e um anel em volta dele
+        this.montagem = { ...this.montagem!, realcePecas: new Set(amostra.map(chavePeca)), classesVisiveis: undefined, recorte: undefined };
+        this.reconstruir();
+        const todo = pecas.filter((q) => !['protetor', 'guardRail', 'tela', 'guiaPiso'].includes(q.classe));
+        const v2 = this.enquadrar(todo, [-0.62, 0.5, -0.75], 1.05, 2);
+        cam.posicao = v2.p;
+        cam.alvo = v2.alvo;
+        this.motor.renderizar();
+        vistas.produto = this.comAnel(amostra, largura, altura);
+        extras.set(classe, vistas);
       }
     } catch {
       /* sem 3D: o catálogo sai sem imagens */
@@ -932,6 +988,51 @@ export class Cena3D {
       this.sujo = true;
     }
     return r;
+  }
+
+  /** Ponto da cena (metros) na tela (pixels), pela câmera atual; null se estiver atrás dela */
+  private naTela(pt: V3, largura: number, altura: number): [number, number] | null {
+    const cam = this.motor.camera;
+    const f = normalizar(subtrair(cam.alvo, cam.posicao));
+    const dir = normalizar(vetorial(f, [0, 1, 0]));
+    const cima = vetorial(dir, f);
+    const d = subtrair(pt, cam.posicao);
+    const z = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+    if (z <= 0.01) return null;
+    const x = d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2];
+    const y = d[0] * cima[0] + d[1] * cima[1] + d[2] * cima[2];
+    const tg = Math.tan(((cam.fov * Math.PI) / 180) / 2);
+    return [((x / (z * tg * cam.aspecto) + 1) / 2) * largura, ((1 - y / (z * tg)) / 2) * altura];
+  }
+
+  /** A imagem que acabou de ser desenhada, com um anel em volta das peças (para achar a peça no produto) */
+  private comAnel(pecas: PecaBim[], largura: number, altura: number): string {
+    const tela = document.createElement('canvas');
+    tela.width = largura;
+    tela.height = altura;
+    const g = tela.getContext('2d');
+    if (!g) return this.motor.canvas.toDataURL('image/jpeg', 0.85);
+    g.drawImage(this.motor.canvas, 0, 0, largura, altura);
+    const [ox, oz] = this.montagem?.origem ?? [0, 0];
+    const pts = pecas.map((p) => this.naTela([(ox + p.c[0]) * MM, p.c[1] * MM, (oz + p.c[2]) * MM], largura, altura)).filter((x): x is [number, number] => !!x);
+    if (pts.length) {
+      const cx = pts.reduce((s, q) => s + q[0], 0) / pts.length;
+      const cy = pts.reduce((s, q) => s + q[1], 0) / pts.length;
+      const r = Math.min(Math.max(22, ...pts.map((q) => Math.hypot(q[0] - cx, q[1] - cy) + 14)), Math.min(largura, altura) * 0.3);
+      g.lineWidth = 6;
+      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 3;
+      g.strokeStyle = '#e0218a';
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.stroke();
+      g.fillStyle = 'rgba(224,33,138,0.12)';
+      g.fill();
+    }
+    return tela.toDataURL('image/jpeg', 0.85);
   }
 
   /**
@@ -957,7 +1058,7 @@ export class Cena3D {
       this.semRotulos = true;
       this.motor.redimensionar(largura, altura, 1);
       this.reconstruir();
-      const { p, alvo } = this.enquadrar(pecasDoProjeto(c), [-0.62, 0.42, -0.75], 1.05, 2);
+      const { p, alvo } = this.enquadrar(pecasDoProjeto(c), [-0.62, 0.42, -0.75], 1.5, 2);
       cam.posicao = p;
       cam.alvo = alvo;
       this.cortarParedes();
@@ -1493,7 +1594,7 @@ export class Cena3D {
       // protetores, guard rails e telas escondem a base e o fundo: só aparecem quando são eles os destacados
       const esconde = new Set<ClassePeca>(['protetor', 'guardRail', 'tela', 'guiaPiso']);
       const destacada = (p: PecaBim) => p.classe === m.realceClasse && (!m.realcePecas || m.realcePecas.has(chavePeca(p)));
-      for (const p of m.pecas) if (p.classe === m.realceClasse || !esconde.has(p.classe)) this.pecaNaCena(p, 0, !destacada(p), destacada(p));
+      for (const p of m.pecas) if ((p.classe === m.realceClasse || !esconde.has(p.classe)) && (!m.classesVisiveis || m.classesVisiveis.has(p.classe)) && (!m.recorte || m.recorte(p))) this.pecaNaCena(p, 0, !destacada(p), destacada(p));
       m.atuais = [];
       m.cenas = [];
       m.duracao = 0;

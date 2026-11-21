@@ -397,3 +397,8 @@ e mezanino (estruturas diferentes).
 - v0.42.1: tela de início mais sóbria: produtos com o 3D de verdade de cada um (gerado pelo motor a partir do
   projeto padrão, sem placas, guardado na sessão; capturarVitrine em cena3d.ts) e ícones de traço próprios
   (src/icones.ts) no lugar dos emojis, também no botão Aprender e na central de aprendizado.
+- v0.42.2: catálogo de peças com três vistas por peça (abas Peça · Na montagem · No produto): a peça sozinha
+  de perto; a sequência da montagem, num pedaço da estrutura (~6 m, a parte de baixo) com só as peças até ela,
+  somando na ordem do catálogo; e o produto inteiro com um anel marcando onde ela fica. Manual didático e banco
+  de produtos usam a imagem em sequência. "Usada em" virou chips e o link do banco virou botão com ícone; as
+  imagens da tela de início ficaram mais afastadas.

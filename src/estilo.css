@@ -1460,3 +1460,19 @@ td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f2
 .ca-cartao-ic { width: 26px !important; height: 26px !important; color: var(--destaque); margin-bottom: 2px; }
 .ca-acoes .rc-btn { display: inline-flex; align-items: center; gap: 6px; }
 .ca-acoes .ic-caixa { width: 15px; height: 15px; }
+/* ---------- catálogo de peças: "Usada em" em chips e botão do banco de produtos (v0.42.2) */
+.rc-peca-onde { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 8px 0 4px; }
+.rc-peca-onde-rot { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); margin-right: 2px; }
+.rc-chip-prod { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font: inherit; font-size: 12px; line-height: 1.3; }
+button.rc-chip-prod { cursor: pointer; transition: border-color .15s, color .15s; }
+button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque); }
+.rc-peca-banco { display: inline-flex !important; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 12.5px; }
+.rc-peca-banco .ic-caixa, .rc-pecas-produto .rc-btn .ic-caixa { width: 16px; height: 16px; color: var(--destaque); }
+.rc-pecas-produto .rc-btn { display: inline-flex; align-items: center; gap: 8px; }
+.mp-pecas .rc-chip-prod { border-color: #ccc; background: #f4f4f4; color: #333; }
+/* ---------- catálogo: três vistas da peça (v0.42.2) */
+.rc-peca-galeria { display: flex; flex-direction: column; gap: 6px; }
+.rc-peca-abas { display: flex; gap: 4px; }
+.rc-peca-aba { flex: 1; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto-2); font: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
+.rc-peca-aba:hover { color: var(--texto); }
+.rc-peca-aba.ativo { border-color: var(--destaque); color: var(--texto); background: color-mix(in srgb, var(--destaque) 14%, var(--fundo)); font-weight: 600; }
