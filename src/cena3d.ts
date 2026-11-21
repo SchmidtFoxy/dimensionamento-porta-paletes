@@ -846,11 +846,13 @@ export class Cena3D {
         const ref = [...daClasse].sort((a, b) => a.c[0] + a.c[2] - (b.c[0] + b.c[2]) || a.c[1] - b.c[1])[0];
         const grande = Math.max(...ref.s);
         // peças altas (coluna, pilar): o raio vem da largura, para mostrar um quadro e não o bloco inteiro
-        const raio = Math.min(5000, Math.max(1500, (ref.s[1] > 2500 ? Math.max(ref.s[0], ref.s[2]) : grande) * 1.5));
+        const pegada = ref.s[1] > 2500 ? Math.max(ref.s[0], ref.s[2]) : ref.rotX ? Math.max(ref.s[0], ref.s[2] * Math.abs(Math.cos(ref.rotX))) : grande;
+        const raio = Math.min(5000, Math.max(1500, pegada * 1.5));
         const amostra = daClasse.filter((p) => Math.abs(p.c[0] - ref.c[0]) < raio && Math.abs(p.c[2] - ref.c[2]) < raio && (ref.s[1] > 2500 || Math.abs(p.c[1] - ref.c[1]) < raio));
         this.montagem = { etapa: 0, t: 1e9, tocando: false, espera: 0, pecas: [], etapas, atuais: [], duracao: 0, lotes: new Map(), origem: [0, 0], corLong: BRANCO, realceClasse: classe, realcePecas: new Set(amostra.map(chavePeca)) };
         this.reconstruir();
-        const { p, alvo } = this.enquadrar(amostra, [-0.55, 0.45, -0.8], grande < 600 ? 1.0 : 1.3, Math.max(0.7, grande / 2000));
+        const alto = ref.s[1] > 5000 || (!!ref.rotX && grande > 5000);
+        const { p, alvo } = this.enquadrar(amostra, [-0.55, 0.45, -0.8], grande < 600 ? 1.0 : 1.3, alto ? 2.2 : Math.max(0.7, grande / 2000), alto ? 4500 : Infinity);
         cam.posicao = p;
         cam.alvo = alvo;
         this.cortarParedes();
@@ -1288,20 +1290,25 @@ export class Cena3D {
    * Enquadramento de um conjunto de peças (mm, sistema do layout): câmera em 3/4 vinda de `dir`, longe o
    * bastante para a caixa caber na tela. Devolve posição e alvo em metros da cena.
    */
-  private enquadrar(pecas: PecaBim[], dir: V3, fator: number, raioMin = 1.5): { p: V3; alvo: V3 } {
+  private enquadrar(pecas: PecaBim[], dir: V3, fator: number, raioMin = 1.5, alturaMax = Infinity): { p: V3; alvo: V3 } {
     const [ox, oz] = this.montagem?.origem ?? [0, 0];
     const min = [Infinity, Infinity, Infinity];
     const max = [-Infinity, -Infinity, -Infinity];
     for (const p of pecas) {
-      const r = Math.max(...p.s) / 2;
       const c3 = [ox + p.c[0], p.c[1], oz + p.c[2]];
+      // meias medidas da caixa já girada (giro em torno de X ou de Z)
+      const [sx, sy, sz] = p.s.map((v) => v / 2);
+      const cs = Math.abs(Math.cos(p.rotX || p.rotZ || 0));
+      const sn = Math.abs(Math.sin(p.rotX || p.rotZ || 0));
+      const meias = p.rotX ? [sx, cs * sy + sn * sz, sn * sy + cs * sz] : p.rotZ ? [cs * sx + sn * sy, sn * sx + cs * sy, sz] : [sx, sy, sz];
       for (let i = 0; i < 3; i++) {
-        // peça girada: no eixo do giro a medida não muda; nos outros, até metade da diagonal
-        const meia = (p.rotX && i !== 0) || (p.rotZ && i !== 2) ? r : p.s[i] / 2;
+        const meia = meias[i];
         min[i] = Math.min(min[i], c3[i] - meia);
         max[i] = Math.max(max[i], c3[i] + meia);
       }
     }
+    // peças muito altas (colunas, diagonais do drive-in): enquadra só o trecho de baixo, para elas aparecerem
+    max[1] = Math.min(max[1], min[1] + alturaMax);
     const alvo: V3 = [((min[0] + max[0]) / 2) * MM, Math.max(0.3, ((min[1] + max[1]) / 2) * MM), ((min[2] + max[2]) / 2) * MM];
     const raio = Math.max(raioMin, (Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2) * MM);
     const fov = (this.motor.camera.fov * Math.PI) / 180;
@@ -1339,8 +1346,10 @@ export class Cena3D {
     const { lote, cor: corBase } = this.loteMontagem(p.classe, fixo, realce);
     const cor = fixo || !(this.montagem?.destacar || realce) ? this.corDaPeca(p, corBase) : corBase;
     const [ox, oz] = this.montagem!.origem;
-    if (p.rotZ) lote.addZ(ox + p.c[0], p.c[1] + dy, oz + p.c[2], p.s[0], p.s[1], p.s[2], p.rotZ, cor);
-    else lote.add(ox + p.c[0], p.c[1] + dy, oz + p.c[2], p.s[0], p.s[1], p.s[2], p.rotX ?? 0, cor);
+    // no catálogo, peça destacada fina (diagonal, travessa) ganha espessura mínima para aparecer na imagem
+    const sz = realce && this.montagem?.realceClasse ? (p.s.map((v) => Math.max(v, 60)) as [number, number, number]) : p.s;
+    if (p.rotZ) lote.addZ(ox + p.c[0], p.c[1] + dy, oz + p.c[2], sz[0], sz[1], sz[2], p.rotZ, cor);
+    else lote.add(ox + p.c[0], p.c[1] + dy, oz + p.c[2], sz[0], sz[1], sz[2], p.rotX ?? 0, cor);
   }
 
   /** Monta as peças das etapas já feitas (fixas) e prepara a etapa atual (animada) */

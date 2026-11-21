@@ -349,3 +349,5 @@ e mezanino (estruturas diferentes).
   de peças, todos os produtos": o que é o produto, as peças com imagens, como se juntam (etapas da montagem em
   3D), glossário dos outros nomes e segurança básica. Destaque das imagens passou de laranja para rosa (a
   longarina já é laranja). Textos genéricos de referência — conferir com a engenharia antes de usar no treinamento.
+- v0.39.1: imagens do catálogo: peças altas (colunas, diagonais do drive-in/fluxo) enquadradas pelo trecho de
+  baixo, caixa exata das peças giradas, e peça destacada fina desenhada com espessura mínima de 60 mm.
