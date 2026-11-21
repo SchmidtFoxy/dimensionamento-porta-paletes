@@ -421,3 +421,6 @@ e mezanino (estruturas diferentes).
 - v0.43.6: sem emojis no banco de produtos (título com o ícone do livro, "Imprimir"), no menu do tipo de módulo
   e no aviso do tipo em foco no 3D.
 - v0.43.7: "Eu monto os blocos" com o corredor entre os blocos editável (em metros).
+- v0.43.8: telas novas no celular: início com o nome do produto e "projeto aberto" empilhados e o "Não sabe
+  qual?" numa linha própria; central de aprendizado e banco de produtos sem o subtítulo apertando o título,
+  seções da central em chips que rolam de lado e cartões em uma coluna.

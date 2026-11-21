@@ -1493,3 +1493,22 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
 .rc-acao i .ic-caixa { width: 20px; height: 20px; }
 .rc-acao i { background: transparent; border: 1px solid var(--borda); color: var(--destaque); }
 .rc-acao:hover i { border-color: var(--destaque); }
+/* ---------- telas novas no celular (v0.43.8) */
+@media (max-width: 560px) {
+  .ri-prod-nome { flex-direction: column; align-items: flex-start; gap: 1px; padding: 18px 10px 8px; }
+  .ri-prod-nome b { font-size: 12.5px; line-height: 1.25; }
+  .ri-titulo { flex-wrap: wrap; row-gap: 4px; }
+  .ri-titulo .rc-espaco { display: none; }
+  .ri-titulo .ri-link { order: 3; flex-basis: 100%; padding: 2px 0; justify-content: flex-start; }
+  .ri-hero { padding: 16px 16px 14px !important; }
+  .ri-grafico .rc-inicio-corpo { padding: 14px 16px; gap: 18px; }
+}
+@media (max-width: 560px) {
+  .bp-topo .rc-dica-txt { display: none; }
+  .bp-topo h2 { font-size: 17px; }
+  .ca-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 8px 12px; }
+  .ca-nav::-webkit-scrollbar { display: none; }
+  .ca-nav button { flex: none; }
+  .ca-corpo { padding: 6px 12px 24px; }
+  .ca-prods, .ca-cartoes, .ca-glossario { grid-template-columns: 1fr; }
+}
