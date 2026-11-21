@@ -409,3 +409,5 @@ e mezanino (estruturas diferentes).
   avançar, a última etapa sempre refazia pelo galpão). "Zerar estrutura" passa o rápido para essa opção. O
   calculador de módulos abre pelo modo rápido (e, ao aplicar, passa a usar os blocos calculados) e mostra as
   medidas em metros (área, recuo, corredor, sobras, cotas e escala da planta).
+- v0.43.1: o histórico do desfazer/refazer fica também na sessão da aba (até 40 passos): recarregar a página
+  (F5) não perde mais o Ctrl+Z. Some ao fechar a aba.

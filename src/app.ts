@@ -177,6 +177,31 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
   // histórico para desfazer / refazer (fotos do projeto em JSON)
   let passado: string[] = [];
   let futuro: string[] = [];
+  // o histórico fica também na sessão da aba: um F5 (ou o recarregar do navegador) não perde o desfazer
+  const CHAVE_HISTORICO = 'rack-configurador:historico';
+  if (opcoes.persistir)
+    try {
+      const salvo = JSON.parse(sessionStorage.getItem(CHAVE_HISTORICO) ?? 'null') as { passado?: unknown; futuro?: unknown } | null;
+      const textos = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+      if (salvo) {
+        passado = textos(salvo.passado);
+        futuro = textos(salvo.futuro);
+      }
+    } catch {
+      /* sem sessão: o histórico vale só nesta página */
+    }
+  let tempoHistorico = 0;
+  function guardarHistorico(): void {
+    if (!opcoes.persistir) return;
+    clearTimeout(tempoHistorico);
+    tempoHistorico = window.setTimeout(() => {
+      try {
+        sessionStorage.setItem(CHAVE_HISTORICO, JSON.stringify({ passado: passado.slice(-40), futuro: futuro.slice(-40) }));
+      } catch {
+        /* sessão cheia: o histórico fica só na memória */
+      }
+    }, 400);
+  }
   let ultimoRegistro = 0;
 
   function lerSalvo(): unknown {
@@ -776,6 +801,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     }
     futuro = [];
     ultimoRegistro = agora;
+    guardarHistorico();
   }
 
   function restaurar(json: string): void {
@@ -788,6 +814,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     if (!anterior) return;
     futuro.push(JSON.stringify(cfg));
     restaurar(anterior);
+    guardarHistorico();
   }
 
   function refazer(): void {
@@ -795,6 +822,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     if (!proximo) return;
     passado.push(JSON.stringify(cfg));
     restaurar(proximo);
+    guardarHistorico();
   }
 
   const aoTeclar = (ev: KeyboardEvent) => {
