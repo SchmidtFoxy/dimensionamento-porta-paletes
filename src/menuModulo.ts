@@ -96,6 +96,51 @@ export interface AcoesMenuTipo {
   ver: (codigo: string) => void;
   /** Seleciona os módulos (abre o menu de vários) */
   selecionar: (lista: ModuloSelecionado[]) => void;
+  /** Destacar, mostrar só eles e levar a câmera até eles na vista 3D (sem 3D: não aparece) */
+  foco?: {
+    estado: () => { codigos: string[]; isolar: boolean } | null;
+    definir: (codigos: string[] | null, isolar: boolean) => void;
+    /** Câmera até os módulos (todos ou o de número `indice`); devolve quantos há */
+    ir: (codigos: string[], indice: number | null) => number;
+  };
+}
+
+/** Passo do "ir um por um" lembrado entre aberturas do menu, por tipo */
+const passoTipo = new Map<string, number>();
+
+function secaoTipo3d(codigo: string, foco: NonNullable<AcoesMenuTipo['foco']>, redesenhar: () => void, total: number): HTMLElement {
+  const e = foco.estado();
+  const ativo = !!e && e.codigos.includes(codigo);
+  const isolado = ativo && e!.isolar;
+  const i = passoTipo.get(codigo) ?? -1;
+  const ir = (n: number | null) => {
+    if (!ativo) foco.definir([codigo], false);
+    if (n !== null) passoTipo.set(codigo, n);
+    foco.ir([codigo], n);
+    redesenhar();
+  };
+  return h(
+    'section',
+    { class: 'rc-tipo-3d' },
+    h('h4', {}, 'No 3D'),
+    h(
+      'div',
+      { class: 'rc-tipo-3d-botoes' },
+      h('button', { type: 'button', class: `rc-btn${ativo && !isolado ? ' primario' : ''}`, 'aria-pressed': String(ativo && !isolado), onclick: () => (foco.definir(ativo && !isolado ? null : [codigo], false), redesenhar()) }, '✨ Destacar'),
+      h('button', { type: 'button', class: `rc-btn${isolado ? ' primario' : ''}`, 'aria-pressed': String(isolado), onclick: () => (foco.definir(isolado ? null : [codigo], !isolado), redesenhar()), title: 'Esconde o resto da estrutura, as cargas e os acessórios dos outros módulos' }, '👁 Só eles'),
+      h('button', { type: 'button', class: 'rc-btn', onclick: () => ir(null), title: 'Câmera até todos os módulos deste tipo' }, '🎯 Levar até eles'),
+    ),
+    total > 1
+      ? h(
+          'div',
+          { class: 'rc-tipo-3d-passo' },
+          h('span', {}, 'Um por um:'),
+          h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Módulo anterior deste tipo', onclick: () => ir(i <= 0 ? total - 1 : i - 1) }, '◀'),
+          h('span', { class: 'rc-tipo-3d-n' }, i >= 0 ? `${(i % total) + 1} / ${total}` : `— / ${total}`),
+          h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Próximo módulo deste tipo', onclick: () => ir(i < 0 ? 0 : (i + 1) % total) }, '▶'),
+        )
+      : null,
+  );
 }
 
 /** Menu de um tipo de módulo (clicado nos desenhos dos tipos lado a lado) */
@@ -114,9 +159,10 @@ export function criarMenuTipo(ctx: Ctx, codigo: string, acoes: AcoesMenuTipo): H
       h(
         'div',
         { class: 'rc-tipo-acoes' },
-        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.ver(codigo) }, `👁 Ver só o ${codigo}`),
+        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.ver(codigo) }, `📐 Ver só o ${codigo} nas vistas frontal e lateral`),
         h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.selecionar(mods), title: 'Marca todos os módulos deste tipo; o menu de vários muda tipo, vão, níveis e acessórios de todos' }, `☐ Selecionar ${mods.length === 1 ? 'o módulo' : `os ${mods.length} módulos`} ${codigo} (editar juntos)`),
       ),
+      ...(acoes.foco ? [secaoTipo3d(codigo, acoes.foco, desenhar, mods.length)] : []),
       secaoVirarTipo(ctx, mods, () => acoes.fechar(), 'Trocar todos para outro tipo:') ?? h('p', { class: 'rc-dica-txt' }, 'Só existe este tipo no projeto.'),
     );
   };

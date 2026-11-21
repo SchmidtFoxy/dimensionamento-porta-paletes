@@ -1383,3 +1383,12 @@ td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f2
 .ca-termo span { color: var(--texto-2); font-size: 12.5px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .ca-seguranca { font-size: 14px; }
 @media (max-width: 760px) { .ca-corpo { padding: 6px 12px 24px; } .rc-btn-aprender { padding-inline: 8px; } }
+
+/* ---------- tipo de módulo em foco no 3D (v0.41.1) */
+.rc-tipo-3d { margin: 8px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--fundo); }
+.rc-tipo-3d h4 { margin: 0 0 6px; font-size: 13px; }
+.rc-tipo-3d-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-tipo-3d-passo { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12.5px; color: var(--texto-2); }
+.rc-tipo-3d-n { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; color: var(--texto); font-weight: 600; }
+.rc-foco-tipo { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--painel); border: 1px solid #5ad1ff; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 13px; white-space: nowrap; }
+.rc-foco-tipo b { color: #5ad1ff; }

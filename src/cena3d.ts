@@ -267,6 +267,8 @@ export class Cena3D {
   private corPorTipo = false;
   /** Tipos do projeto (para a cor e para a dica do mouse) */
   private tipos: TiposDoProjeto | null = null;
+  /** Tipos de módulo em foco: destacados (caixa translúcida e contorno) e, com `isolar`, só eles aparecem */
+  private focoTipo: { codigos: string[]; isolar: boolean } | null = null;
   private loteCalor: Lote3D | null = null;
   /** Régua: pontos marcados (até 2) e os objetos que desenham a medida */
   private medicao: { pontos: V3[]; objs: Objeto3D[] } | null = null;
@@ -691,6 +693,58 @@ export class Cena3D {
     this.sujo = true;
   }
 
+  /** Destaca (ou mostra só) os módulos dos tipos pedidos; null volta ao normal. */
+  definirFocoTipo(foco: { codigos: string[]; isolar: boolean } | null): void {
+    this.focoTipo = foco && foco.codigos.length ? foco : null;
+    this.sujo = true;
+    this.redesenhar = true;
+  }
+  get focoDeTipo(): { codigos: string[]; isolar: boolean } | null {
+    return this.focoTipo;
+  }
+
+  /**
+   * Leva a câmera aos módulos dos tipos pedidos: todos juntos (indice = null) ou só o de número `indice`
+   * (na ordem da planta). Devolve quantos módulos há.
+   */
+  irParaTipo(codigos: string[], indice: number | null = null): number {
+    if (this.sujo && this.cfg) this.reconstruir();
+    const t = this.tipos;
+    if (!t) return 0;
+    const vistos = new Set<string>();
+    const alvos = this.alvos.filter((x) => codigos.includes(t.codigoDe(x.bloco, x.mod)));
+    // um por módulo da planta (nos duplos, as duas costas juntas)
+    const porModulo: Caixa[] = [];
+    for (const x of alvos) {
+      const k = `${x.bloco}:${x.mod}`;
+      const i = [...vistos].indexOf(k);
+      if (i < 0) {
+        vistos.add(k);
+        porModulo.push({ min: [...x.caixa.min] as V3, max: [...x.caixa.max] as V3 });
+      } else
+        for (let e = 0; e < 3; e++) {
+          porModulo[i].min[e] = Math.min(porModulo[i].min[e], x.caixa.min[e]);
+          porModulo[i].max[e] = Math.max(porModulo[i].max[e], x.caixa.max[e]);
+        }
+    }
+    if (!porModulo.length) return 0;
+    const caixas = indice === null ? porModulo : [porModulo[((indice % porModulo.length) + porModulo.length) % porModulo.length]];
+    const min: V3 = [Infinity, Infinity, Infinity];
+    const max: V3 = [-Infinity, -Infinity, -Infinity];
+    for (const c of caixas)
+      for (let e = 0; e < 3; e++) {
+        min[e] = Math.min(min[e], c.min[e]);
+        max[e] = Math.max(max[e], c.max[e]);
+      }
+    const alvo: V3 = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
+    const raio = Math.max(2.5, Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2);
+    const fov = (this.motor.camera.fov * Math.PI) / 180;
+    const dist = (raio / Math.tan(fov / 2)) * (indice === null ? 1.15 : 1.6) / Math.min(1, this.motor.camera.aspecto) + 0.5;
+    // de frente para o corredor (lado de -z), um pouco de lado e de cima
+    this.irSuave(somar(alvo, escalar(normalizar([-0.45, 0.42, -0.85]), dist)), alvo, 1000);
+    return porModulo.length;
+  }
+
   /** Liga ou desliga as cores por tipo de módulo. */
   definirCorPorTipo(ligado: boolean): void {
     this.corPorTipo = ligado;
@@ -1020,11 +1074,23 @@ export class Cena3D {
       return i === undefined ? null : corLinear(parseInt(corDoTipo(i).slice(1), 16));
     };
     const corSel = corL(0x5ad1ff);
+    const foco = this.focoTipo;
+    const noFoco = (bloco: number, mod: number) => !foco || foco.codigos.includes(this.tipos!.codigoDe(bloco, mod));
+    const isolar = !!foco?.isolar;
+    /** Caixas (mm do layout) dos módulos em foco, para filtrar acessórios e cargas ao isolar */
+    const caixasFoco: { x0: number; x1: number; z0: number; z1: number }[] = [];
+    if (foco)
+      g.fileiras.forEach((f) => {
+        for (const v of f.vaos) if (noFoco(f.bloco, v.indice)) caixasFoco.push({ x0: v.x, x1: v.x + v.largura, z0: f.z0, z1: f.z0 + prof });
+      });
+    const dentroFoco = (x: number, z: number, margem = 0) => !isolar || caixasFoco.some((c) => x >= c.x0 - margem && x <= c.x1 + margem && z >= c.z0 - margem - 900 && z <= c.z1 + margem + 900);
     g.fileiras.forEach((f, fi) => {
       const zf = oz + f.z0;
       const zMeio = zf + prof / 2;
 
       f.quadrosX.forEach((qx, q) => {
+        // isolando: só os quadros que tocam um módulo em foco
+        if (isolar && !noFoco(f.bloco, q) && !noFoco(f.bloco, q - 1)) return;
         const H = f.alturasQuadros[q];
         const x = ox + qx + g.colB / 2;
         for (const zc of [zf + g.colD / 2, zf + prof - g.colD / 2]) {
@@ -1056,6 +1122,12 @@ export class Cena3D {
         const temPiso = pisoNoVao(cfg, v);
         const niveis = v.paletes ? [...(temPiso ? [{ id: 'piso', base: 0 }] : []), ...planos.map((p) => ({ id: p.id, base: p.altura }))] : [];
         this.alvos.push({ caixa: cx, bloco: f.bloco, mod: v.indice, fileira: fi, niveis });
+        if (foco && noFoco(f.bloco, v.indice)) {
+          // módulo do tipo em foco: caixa translúcida e contorno
+          destaque.adicionar(interpolar(cx.min, cx.max, 0.5), subtrair(cx.max, cx.min) as V3);
+          contornos.contornoCaixa(cx.min, cx.max, corSel);
+        }
+        if (isolar && !noFoco(f.bloco, v.indice)) continue;
         const selecionado = o.modSel && o.modSel.bloco === f.bloco && o.modSel.mod === v.indice;
         if (o.varios?.some((x) => x.bloco === f.bloco && x.mod === v.indice)) contornos.contornoCaixa(cx.min, cx.max, BRANCO);
         if (selecionado) {
@@ -1108,11 +1180,12 @@ export class Cena3D {
     const ac = acessorios(cfg);
     const seg = novo(this.mats.seguranca);
     const tela = novo(this.mats.tela);
-    for (const b of [...ac.protetores, ...ac.guardRails]) seg.add(ox + b.x, b.y, oz + b.z, b.sx, b.sy, b.sz);
-    for (const b of [...ac.limitadores, ...ac.travSuperiores]) trav.add(ox + b.x, b.y, oz + b.z, b.sx, b.sy, b.sz);
-    for (const b of ac.telas) tela.add(ox + b.x, b.y, oz + b.z, b.sx, b.sy, b.sz);
+    for (const b of [...ac.protetores, ...ac.guardRails]) if (dentroFoco(b.x, b.z, 300)) seg.add(ox + b.x, b.y, oz + b.z, b.sx, b.sy, b.sz);
+    for (const b of [...ac.limitadores, ...ac.travSuperiores]) if (dentroFoco(b.x, b.z, 100)) trav.add(ox + b.x, b.y, oz + b.z, b.sx, b.sy, b.sz);
+    for (const b of ac.telas) if (dentroFoco(b.x, b.z)) tela.add(ox + b.x, b.y, oz + b.z, b.sx, b.sy, b.sz);
     // ajustes por módulo: travamento em X no fundo e piso dos níveis (bandejas, OSB)
     for (const t of ac.travX) {
+      if (!dentroFoco((t.x0 + t.x1) / 2, t.z)) continue;
       const w = t.x1 - t.x0;
       const hh = t.y1 - t.y0;
       const ang = Math.atan2(hh, w);
@@ -1123,7 +1196,7 @@ export class Cena3D {
       trav.addZ(xm, ym, oz + t.z, comp, 28, 28, -ang);
     }
     const CORES_PISO = { aramado: corL(0xc7d0dc), metalico: corL(0x8a96a8), osb: corL(0xc89a64) } as const;
-    for (const p of ac.pisos) long.add(ox + p.x, p.y, oz + p.z, p.sx, p.sy, p.sz, 0, CORES_PISO[p.tipo]);
+    for (const p of ac.pisos) if (dentroFoco(p.x, p.z)) long.add(ox + p.x, p.y, oz + p.z, p.sx, p.sy, p.sz, 0, CORES_PISO[p.tipo]);
 
     if (!this.montagem) for (const l of [col, sap, trav, long, seg, faixa, tela]) if (l.n) this.incluir(l);
     faixa.projetaSombra = false;
@@ -1603,7 +1676,7 @@ export class Cena3D {
     if (this.corPorTipo && !this.sim) return;
     const ocupadas = posicoesPalete(cfg)
       .map((pos) => ({ pos, tipo: estado?.get(pos.chave) ?? pos.tipo }))
-      .filter((p) => p.tipo !== 'vazio');
+      .filter((p) => p.tipo !== 'vazio' && (!this.focoTipo?.isolar || this.focoTipo.codigos.includes(this.tipos?.codigoDe(p.pos.bloco, p.pos.mod) ?? '')));
     // com a simulação rodando as cargas são redesenhadas várias vezes por segundo: menos detalhe antes
     const detalhado = ocupadas.length <= (this.sim ? LIMITE_DETALHE_SIMULANDO : LIMITE_DETALHE);
     const montador = new MontadorCargas(this.mats);

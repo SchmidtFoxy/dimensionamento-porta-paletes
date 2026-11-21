@@ -383,3 +383,7 @@ e mezanino (estruturas diferentes).
   manuais do projeto aberto, glossário com busca pelos outros nomes (abre a página no banco) e segurança.
   Todas as opções seguem nos menus. Banco de produtos com imagem 3D em cada página (a peça em destaque na
   estrutura), também no livro impresso.
+- v0.41.1: tipo de módulo no 3D. Clicar num tipo (aba Módulos ou tipos lado a lado) abre o menu do tipo com
+  "No 3D": ✨ Destacar (caixa translúcida e contorno nos módulos dele), 👁 Só eles (esconde o resto da
+  estrutura, as cargas e os acessórios dos outros), 🎯 Levar até eles (câmera enquadra todos) e "um por um"
+  (◀ 2/9 ▶, a câmera vai de módulo em módulo). Aviso no 3D com o tipo em foco para alternar ou desligar.

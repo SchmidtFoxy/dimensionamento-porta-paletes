@@ -150,6 +150,8 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
   let varios: ModuloSelecionado[] = [];
   let selecionando = false;
   let elMenu: HTMLElement | null = null;
+  /** Aviso na vista 3D com o tipo de módulo em foco */
+  const elFocoTipo = h('div', { class: 'rc-foco-tipo', hidden: true, role: 'status' });
 
   /** Item da lista de projetos salvos a que o projeto de trabalho está ligado (null = não está na lista) */
   let idProjeto: string | null = null;
@@ -911,6 +913,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
 
   function atualizarVistas(): void {
     atualizarCena();
+    if (cena?.focoDeTipo || !elFocoTipo.hidden) chipFocoTipo();
     legendaTipos();
     btnGalpao.classList.toggle('ligado', cfg.cenario.galpao);
     btnGalpao.setAttribute('aria-pressed', String(cfg.cenario.galpao));
@@ -1187,6 +1190,20 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     atualizarVistas();
   }
 
+  /** Aviso na vista 3D com o tipo em foco (destacado ou sozinho), para trocar ou desligar */
+  function chipFocoTipo(): void {
+    const f = cena?.focoDeTipo ?? null;
+    if (!elFocoTipo.isConnected) elArea.append(elFocoTipo);
+    elFocoTipo.hidden = !f || vista !== '3d';
+    if (!f) return;
+    elFocoTipo.replaceChildren(
+      h('span', {}, '✨ ', h('b', {}, f.codigos.join(', ')), f.isolar ? ' sozinho(s)' : ' em destaque'),
+      h('button', { type: 'button', class: 'rc-btn rc-btn-mini', onclick: () => (cena?.definirFocoTipo({ ...f, isolar: !f.isolar }), chipFocoTipo()) }, f.isolar ? 'Mostrar o resto' : 'Só eles'),
+      h('button', { type: 'button', class: 'rc-btn rc-btn-mini', onclick: () => cena?.irParaTipo(f.codigos) }, '🎯 Levar até eles'),
+      h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Desligar o destaque', onclick: () => (cena?.definirFocoTipo(null), chipFocoTipo()) }, '✕'),
+    );
+  }
+
   /** Menu de um tipo de módulo (clicado nos desenhos dos tipos) */
   function abrirMenuTipo(codigo: string): void {
     if (!codigo) return;
@@ -1204,6 +1221,20 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         selecionando = false;
         definirSelecao(lista);
       },
+      foco: cena
+        ? {
+            estado: () => cena?.focoDeTipo ?? null,
+            definir: (codigos, isolar) => {
+              if (vista !== '3d') mudarVista('3d');
+              cena?.definirFocoTipo(codigos ? { codigos, isolar } : null);
+              chipFocoTipo();
+            },
+            ir: (codigos, indice) => {
+              if (vista !== '3d') mudarVista('3d');
+              return cena?.irParaTipo(codigos, indice) ?? 0;
+            },
+          }
+        : undefined,
     });
     elArea.append(elMenu);
     atualizarVistas();
