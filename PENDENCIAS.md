@@ -428,3 +428,6 @@ e mezanino (estruturas diferentes).
   vista 3D com o tipo em foco, sem passar pelo menu do tipo; o botão ligado fica marcado ao voltar à aba.
 - v0.44.0: vistas frontal e lateral mostrando tipos (um, todos de uma letra ou todos) com os botões "No 3D" no
   cabeçalho: Destacar, Só eles e Levar até eles valem para todos os tipos mostrados de uma vez.
+- v0.44.1: central de aprendizado com "Teste o que aprendeu": perguntas de múltipla escolha geradas do banco
+  de peças (pelo outro nome ou pela descrição, sem entregar o nome; src/quiz.ts), resposta explicada com link
+  para o banco de produtos e placar salvo no navegador; novo passo na trilha.

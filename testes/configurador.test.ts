@@ -11,6 +11,7 @@ import { dadosChecklist, gerarChecklist, gerarDimensionamento, linhasDimensionam
 import { codificarProjeto, decodificarProjeto, projetoDoEndereco } from '../src/link.ts';
 import { ajustarModulo, pisoDaPosicao, trocarPiso, cargaDaPosicao, configPadrao, definirTipoModulo, normalizar, trocarCarga, type RackConfig } from '../src/modelo.ts';
 import { alvosEspalhar, copiarTipoPara } from '../src/menuModulo.ts';
+import { gerarPergunta, semONome } from '../src/quiz.ts';
 import { converterParaTipo, modulosDoTipo } from '../src/trocaTipo.ts';
 import { amostraDaClasse, capituloDaFicha, idPaginaDaFicha, paginasBanco, usoDoPerfil, passosCapacidadeColuna, passosCapacidadeLongarina, passosPesoColuna, passosPesoLongarina } from '../src/bancoProdutos.ts';
 import { compararProjetos, excluirProjeto, guardarProjeto, listarProjetos } from '../src/projetos.ts';
@@ -2162,5 +2163,24 @@ describe('blocos à mão maiores que o galpão', () => {
     c.rapido.objetivo = 'blocos';
     const r = montarArmazem(c);
     expect(r.avisos.some((a) => a.includes('não cabem no galpão'))).toBe(true);
+  });
+});
+
+describe('teste rápido da central de aprendizado', () => {
+  it('quatro opções diferentes, a certa entre elas, e a pista não entrega o nome', () => {
+    let semente = 7;
+    const r = () => ((semente = (semente * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 200; i++) {
+      const p = gerarPergunta(r);
+      expect(p.opcoes.length).toBe(4);
+      expect(new Set(p.opcoes.map((f) => f.nome)).size).toBe(4);
+      expect(p.certa >= 0 && p.certa < 4).toBe(true);
+      const certa = p.opcoes[p.certa];
+      if (!p.pista.startsWith('"')) expect(p.pista.toLowerCase().includes(certa.nome.toLowerCase())).toBe(false);
+    }
+  });
+  it('troca o nome da peça por "esta peça"', () => {
+    const f = BANCO_PECAS.find((x) => x.nome === 'Coluna')!;
+    expect(semONome('A coluna leva o peso; cada coluna tem furos da coluna.', f)).toBe('Esta peça leva o peso; cada esta peça tem furos desta peça.');
   });
 });

@@ -11,6 +11,18 @@ import { SEGURANCA } from './manualPecas.ts';
 import { PRODUTOS, type Produto, type RackConfig } from './modelo.ts';
 import { h } from './painel.ts';
 import { icone, type NomeIcone } from './icones.ts';
+import { gerarPergunta } from './quiz.ts';
+
+const CHAVE_QUIZ = 'rack-configurador:quiz';
+function lerPlacar(): { acertos: number; total: number } {
+  try {
+    const p = JSON.parse(localStorage.getItem(CHAVE_QUIZ) ?? 'null') as { acertos?: unknown; total?: unknown } | null;
+    if (p && typeof p.acertos === 'number' && typeof p.total === 'number') return { acertos: p.acertos, total: p.total };
+  } catch {
+    /* sem placar guardado */
+  }
+  return { acertos: 0, total: 0 };
+}
 
 export interface ApiCentral {
   atual: () => RackConfig;
@@ -46,6 +58,7 @@ const TRILHA: { id: string; titulo: string; texto: string }[] = [
   { id: 'pecas', titulo: 'Aprenda as peças', texto: 'No banco de produtos: coluna, longarina, sapata e travamentos, com desenhos, peso e capacidade.' },
   { id: 'nomes', titulo: 'Os outros nomes', texto: 'Montante, viga, garra, parabolt… a mesma peça com nomes diferentes na obra e com o cliente.' },
   { id: 'montagem', titulo: 'Veja a montagem', texto: 'A montagem em 3D peça por peça e o manual de montagem do projeto aberto.' },
+  { id: 'quiz', titulo: 'Teste o que aprendeu', texto: 'Perguntas rápidas sobre as peças: acerte pelo menos 8 de 10.' },
   { id: 'seguranca', titulo: 'Segurança', texto: 'As regras básicas, antes de ir para a obra.' },
 ];
 
@@ -156,6 +169,92 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
   campo.addEventListener('input', desenharGlossario);
   desenharGlossario();
 
+  // ---- teste rápido
+  const placar = lerPlacar();
+  const placarEl = h('p', { class: 'ca-quiz-placar' });
+  const desenharPlacar = () =>
+    placarEl.replaceChildren(
+      ...([
+      h('b', {}, `${placar.acertos} de ${placar.total}`),
+      ' acertos',
+      placar.total ? ` (${Math.round((placar.acertos / placar.total) * 100)}%)` : '',
+      placar.total
+        ? h(
+            'button',
+            {
+              type: 'button',
+              class: 'ri-link',
+              onclick: () => {
+                placar.acertos = 0;
+                placar.total = 0;
+                gravarPlacar();
+                desenharPlacar();
+              },
+            },
+            'zerar',
+          )
+        : null,
+      ].filter((x): x is HTMLElement | string => !!x)),
+    );
+  const gravarPlacar = () => {
+    try {
+      localStorage.setItem(CHAVE_QUIZ, JSON.stringify(placar));
+    } catch {
+      /* sem armazenamento: o placar vale só nesta janela */
+    }
+  };
+  const caixaQuiz = h('div', { class: 'ca-quiz' });
+  let recentes: string[] = [];
+  const novaPergunta = (): void => {
+    const p = gerarPergunta(Math.random, recentes);
+    const certa = p.opcoes[p.certa];
+    recentes = [...recentes, certa.nome].slice(-6);
+    let respondida = false;
+    const resultado = h('div', { class: 'ca-quiz-resultado', hidden: true });
+    const botoes: HTMLButtonElement[] = p.opcoes.map((f, i) =>
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'ca-quiz-op',
+          onclick: () => {
+            if (respondida) return;
+            respondida = true;
+            const ok = i === p.certa;
+            placar.total++;
+            if (ok) placar.acertos++;
+            gravarPlacar();
+            desenharPlacar();
+            botoes.forEach((b, k) => {
+              b.classList.toggle('certa', k === p.certa);
+              b.classList.toggle('errada', k === i && !ok);
+              b.disabled = true;
+            });
+            resultado.hidden = false;
+            resultado.classList.toggle('ok', ok);
+            resultado.replaceChildren(
+              ...[
+              h('b', {}, ok ? 'Certo!' : `Era: ${certa.nome}`),
+              h('p', {}, certa.oQueE),
+              certa.tambem ? h('p', { class: 'ca-fraco' }, `Também chamada de: ${certa.tambem}`) : null,
+              h(
+                'div',
+                { class: 'ca-acoes' },
+                h('button', { type: 'button', class: 'rc-btn ri-btn-ic', onclick: () => api.banco(idPaginaDaFicha(certa)) }, icone('livro'), 'Ver no banco de produtos'),
+                h('button', { type: 'button', class: 'rc-btn primario ri-btn-seta', onclick: novaPergunta }, 'Próxima pergunta', icone('seta')),
+              ),
+              ].filter((x): x is HTMLElement => !!x),
+            );
+          },
+        },
+        f.nome,
+      ),
+    );
+    caixaQuiz.replaceChildren(h('p', { class: 'ca-quiz-enunciado' }, p.enunciado), h('blockquote', { class: 'ca-quiz-pista' }, p.pista), h('div', { class: 'ca-quiz-ops' }, ...botoes), resultado);
+  };
+  desenharPlacar();
+  novaPergunta();
+
   const cartao = (ico: NomeIcone, titulo: string, texto: string, onclick: () => void, extra?: HTMLElement | null) =>
     h('div', { class: 'ca-cartao' }, h('button', { type: 'button', class: 'ca-cartao-btn', onclick }, icone(ico, 'ca-cartao-ic'), h('b', {}, titulo), h('span', {}, texto)), extra ?? null);
 
@@ -168,6 +267,7 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
     ['pecas', 'Peças e detalhes técnicos'],
     ['montagem', 'Montagem e manuais'],
     ['nomes', 'Glossário'],
+    ['quiz', 'Teste'],
     ['seguranca', 'Segurança'],
   ];
 
@@ -212,6 +312,7 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
       ),
     ),
     secao('nomes', 'Glossário: os outros nomes', 'Clique numa peça para abrir a página dela no banco de produtos.', campo, lista),
+    secao('quiz', 'Teste o que aprendeu', 'Perguntas sobre as peças, geradas do banco de peças. O placar fica salvo neste navegador.', placarEl, caixaQuiz),
     secao(
       'seguranca',
       'Segurança: o básico',
