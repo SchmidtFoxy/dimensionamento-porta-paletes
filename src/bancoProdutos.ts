@@ -221,3 +221,17 @@ export function idPaginaDaFicha(f: FichaPeca): string {
   if (f.classe === 'longarina') return `longarina-${slug(PERFIS_LONGARINA[0]?.id ?? '')}`;
   return slug(f.nome);
 }
+
+/** O projeto aberto usa este perfil? Devolve as chapas usadas (a mais comum primeiro) e um texto curto */
+export function usoDoPerfil(cfg: RackConfig, pg: PaginaBanco): { espessuras: number[]; texto: string } | null {
+  if (!pg.perfilId || !pg.ficha?.produtos.includes(cfg.produto)) return null;
+  const chapa = (t: number) => `#${num(t, 2)}`;
+  if (pg.tipo === 'coluna') return pg.perfilId === cfg.coluna.perfilId ? { espessuras: [cfg.coluna.espessura], texto: `Colunas do projeto aberto, chapa ${chapa(cfg.coluna.espessura)}` } : null;
+  if (pg.tipo !== 'longarina') return null;
+  const planos = [...cfg.planos, ...cfg.conjuntos.flatMap((k) => k.planos)].filter((p) => p.longarinaId === pg.perfilId);
+  if (!planos.length) return null;
+  const conta = new Map<number, number>();
+  for (const p of planos) conta.set(p.espessura, (conta.get(p.espessura) ?? 0) + 1);
+  const espessuras = [...conta.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  return { espessuras, texto: `${planos.length} nível(is) do projeto aberto, chapa ${espessuras.map(chapa).join(', ')}` };
+}

@@ -375,3 +375,5 @@ e mezanino (estruturas diferentes).
 - v0.40.2: busca no sumário do banco de produtos (sem acento, vê os outros nomes; Enter vai à primeira) e, no
   catálogo de peças, cada cartão com "📚 Desenhos, peso e capacidade no banco de produtos", que abre o livro
   direto na página da peça.
+- v0.40.3: banco de produtos marca (●) no sumário os perfis de coluna e longarina que o projeto aberto usa; a
+  página deles diz "Em uso" com as chapas e já abre na chapa do projeto.

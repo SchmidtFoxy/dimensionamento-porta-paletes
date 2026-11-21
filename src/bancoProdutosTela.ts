@@ -19,6 +19,7 @@ import {
   passosCapacidadeLongarina,
   passosPesoColuna,
   passosPesoLongarina,
+  usoDoPerfil,
 } from './bancoProdutos.ts';
 import { CONSTANTES_CALCULO, resistenciaColuna, verificarLongarina } from './calculo.ts';
 import { ACOS, aco, perfilColuna, perfilLongarina, type PerfilColuna, type PerfilLongarina } from './catalogo.ts';
@@ -496,17 +497,20 @@ function conteudoPagina(pg: PaginaBanco, i: number, total: number, ctx: { cfg: R
   else if (pg.tipo === 'aco') corpo.push(...paginaAco(ctx.cfg));
   else if (pg.tipo === 'longarina' && pg.perfilId) {
     const pl = perfilLongarina(pg.perfilId);
-    const t = ctx.espessuras.get(pg.id) ?? pl.espessuras[Math.min(1, pl.espessuras.length - 1)];
+    const t = ctx.espessuras.get(pg.id) ?? usoDoPerfil(ctx.cfg, pg)?.espessuras[0] ?? pl.espessuras[Math.min(1, pl.espessuras.length - 1)];
     corpo.push(...paginaLongarina(pl, ctx.cfg, t, (n) => (ctx.espessuras.set(pg.id, n), ctx.redesenhar()), ctx.irPara, pg.ficha));
   } else if (pg.tipo === 'coluna' && pg.perfilId) {
     const pc = perfilColuna(pg.perfilId);
-    const t = ctx.espessuras.get(pg.id) ?? pc.espessuras[Math.min(1, pc.espessuras.length - 1)];
+    const t = ctx.espessuras.get(pg.id) ?? usoDoPerfil(ctx.cfg, pg)?.espessuras[0] ?? pc.espessuras[Math.min(1, pc.espessuras.length - 1)];
     corpo.push(...paginaColuna(pc, ctx.cfg, t, (n) => (ctx.espessuras.set(pg.id, n), ctx.redesenhar()), ctx.irPara, pg.ficha));
   } else if (pg.ficha) corpo.push(...paginaPeca(pg.ficha, pg.ficha.classe ? amostraDaClasse(ctx.cfg, pg.ficha.classe as ClassePeca, pg.ficha.produtos, ctx.cache) : null, ctx.irPara));
   return h(
     'article',
     { class: 'bp-pagina', 'data-pagina': pg.id },
-    h('header', { class: 'bp-cab' }, h('span', { class: 'bp-cap' }, pg.capitulo), h('h3', {}, pg.tipo === 'capa' ? 'Banco de produtos' : pg.titulo), pg.tipo === 'capa' ? h('p', { class: 'bp-sub' }, pg.titulo) : null),
+    h('header', { class: 'bp-cab' }, h('span', { class: 'bp-cap' }, pg.capitulo), h('h3', {}, pg.tipo === 'capa' ? 'Banco de produtos' : pg.titulo), pg.tipo === 'capa' ? h('p', { class: 'bp-sub' }, pg.titulo) : null, (() => {
+      const u = usoDoPerfil(ctx.cfg, pg);
+      return u ? h('p', { class: 'bp-em-uso' }, '● Em uso: ', u.texto) : null;
+    })()),
     ...corpo,
     h('footer', { class: 'bp-rodape' }, h('span', {}, 'Banco de produtos'), h('span', {}, `${i + 1} / ${total}`)),
   );
@@ -553,7 +557,7 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
         if (!ps.length) return [];
         return [
           h('h5', {}, c),
-          ...ps.map(({ p, i }) => h('button', { type: 'button', class: `bp-item${i === atual ? ' ativo' : ''}`, 'aria-current': i === atual ? 'page' : null, onclick: () => ir(i) }, p.tipo === 'capa' ? 'Como usar' : p.titulo.replace(/^(Coluna|Longarina) /, ''))),
+          ...ps.map(({ p, i }) => h('button', { type: 'button', class: `bp-item${i === atual ? ' ativo' : ''}`, 'aria-current': i === atual ? 'page' : null, onclick: () => ir(i), title: usoDoPerfil(cfg, p)?.texto ?? null }, p.tipo === 'capa' ? 'Como usar' : p.titulo.replace(/^(Coluna|Longarina) /, ''), usoDoPerfil(cfg, p) ? h('span', { class: 'bp-uso-ponto', 'aria-label': ' (no projeto)' }, ' ●') : null)),
         ];
       }),
     );

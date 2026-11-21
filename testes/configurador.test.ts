@@ -12,7 +12,7 @@ import { codificarProjeto, decodificarProjeto, projetoDoEndereco } from '../src/
 import { ajustarModulo, pisoDaPosicao, trocarPiso, cargaDaPosicao, configPadrao, definirTipoModulo, normalizar, trocarCarga, type RackConfig } from '../src/modelo.ts';
 import { alvosEspalhar, copiarTipoPara } from '../src/menuModulo.ts';
 import { converterParaTipo, modulosDoTipo } from '../src/trocaTipo.ts';
-import { amostraDaClasse, capituloDaFicha, idPaginaDaFicha, paginasBanco, passosCapacidadeColuna, passosCapacidadeLongarina, passosPesoColuna, passosPesoLongarina } from '../src/bancoProdutos.ts';
+import { amostraDaClasse, capituloDaFicha, idPaginaDaFicha, paginasBanco, usoDoPerfil, passosCapacidadeColuna, passosCapacidadeLongarina, passosPesoColuna, passosPesoLongarina } from '../src/bancoProdutos.ts';
 import { compararProjetos, excluirProjeto, guardarProjeto, listarProjetos } from '../src/projetos.ts';
 import { aplicarModeloGalpao, cenario } from '../src/cenario.ts';
 import { pecasCarga, pecasPalete, sorteio, tipoDaPosicao } from '../src/cargas.ts';
@@ -2116,5 +2116,19 @@ describe('catálogo de peças → banco de produtos', () => {
   it('toda ficha leva a uma página do livro', () => {
     const ids = new Set(paginasBanco().map((p) => p.id));
     for (const f of BANCO_PECAS) expect(`${f.nome}: ${ids.has(idPaginaDaFicha(f))}`).toBe(`${f.nome}: true`);
+  });
+});
+
+describe('perfis do projeto no banco de produtos', () => {
+  it('marca a coluna e as longarinas usadas', () => {
+    const c = configPadrao();
+    const ps = paginasBanco();
+    const col = ps.find((p) => p.tipo === 'coluna' && p.perfilId === c.coluna.perfilId)!;
+    expect(usoDoPerfil(c, col)?.espessuras[0]).toBe(c.coluna.espessura);
+    expect(ps.filter((p) => p.tipo === 'coluna' && usoDoPerfil(c, p)).length).toBe(1);
+    const lg = ps.find((p) => p.tipo === 'longarina' && p.perfilId === c.planos[0].longarinaId)!;
+    expect(usoDoPerfil(c, lg)!.espessuras.includes(c.planos[0].espessura)).toBe(true);
+    c.produto = 'mezanino';
+    expect(usoDoPerfil(c, col)).toBe(null);
   });
 });
