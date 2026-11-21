@@ -311,6 +311,87 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     },
     '📋 Peças',
   );
+  // ---------- vídeo da montagem: a vista 3D + uma faixa com a etapa, gravados pelo próprio navegador
+  let gravacao: { parar: () => void } | null = null;
+  const btnMontGravar = h('button', { type: 'button', class: 'rc-btn', title: 'Grava a montagem inteira, do começo ao fim, num vídeo (.webm) com o título de cada etapa', onclick: () => (gravacao ? gravacao.parar() : gravarMontagem()) }, '⏺ Vídeo');
+  function gravarMontagem(): void {
+    const fonte = el3d.querySelector('canvas');
+    if (!cena || !fonte || typeof MediaRecorder === 'undefined' || !('captureStream' in HTMLCanvasElement.prototype)) {
+      avisar('Este navegador não grava vídeo da vista 3D. Use o Chrome ou o Edge no computador.');
+      return;
+    }
+    const tipo = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'].find((t) => MediaRecorder.isTypeSupported(t));
+    if (!tipo) {
+      avisar('Este navegador não grava vídeo neste formato. Use o Chrome ou o Edge no computador.');
+      return;
+    }
+    // quadro do vídeo (16:9): a vista 3D centralizada e a faixa de baixo com o projeto e a etapa
+    const tela = document.createElement('canvas');
+    tela.width = 1280;
+    tela.height = 720;
+    const g = tela.getContext('2d')!;
+    const nomeProjeto = [cfg.projeto.nome, cfg.projeto.cliente].filter((x) => x.trim()).join(' · ');
+    let ativo = true;
+    const quadro = () => {
+      if (!ativo) return;
+      requestAnimationFrame(quadro);
+      g.fillStyle = '#14171d';
+      g.fillRect(0, 0, tela.width, tela.height);
+      const alt = tela.height - 64;
+      const k = Math.min(tela.width / fonte.width, alt / fonte.height);
+      const w = fonte.width * k;
+      const hh = fonte.height * k;
+      try {
+        g.drawImage(fonte, (tela.width - w) / 2, (alt - hh) / 2, w, hh);
+      } catch {
+        /* quadro perdido */
+      }
+      g.fillStyle = 'rgba(20, 23, 29, 0.92)';
+      g.fillRect(0, alt, tela.width, 64);
+      g.fillStyle = '#ffb07a';
+      g.font = 'bold 22px Segoe UI, Arial, sans-serif';
+      const e = estadoMontagem;
+      g.fillText(e ? `Etapa ${e.etapa + 1} de ${e.total} · ${e.titulo}` : 'Montagem', 24, alt + 28);
+      g.fillStyle = '#c9d1dc';
+      g.font = '16px Segoe UI, Arial, sans-serif';
+      g.fillText(nomeProjeto || 'Montagem da estrutura', 24, alt + 52);
+    };
+    const partes: Blob[] = [];
+    const rec = new MediaRecorder(tela.captureStream(30), { mimeType: tipo, videoBitsPerSecond: 6_000_000 });
+    rec.ondataavailable = (ev) => ev.data.size && partes.push(ev.data);
+    rec.onstop = async () => {
+      const blob = new Blob(partes, { type: tipo });
+      baixar(new Uint8Array(await blob.arrayBuffer()), nomeArquivo(cfg, 'Montagem', tipo.includes('mp4') ? 'mp4' : 'webm'), tipo.split(';')[0]);
+      avisar(`Vídeo da montagem baixado (${(blob.size / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB).`);
+    };
+    gravacao = {
+      parar: () => {
+        if (!gravacao) return;
+        gravacao = null;
+        ativo = false;
+        cena?.definirTamanhoFixo(null);
+        btnMontGravar.textContent = '⏺ Vídeo';
+        btnMontGravar.classList.remove('primario');
+        if (rec.state !== 'inactive') rec.stop();
+        // devolve os controles
+        if (estadoMontagem) {
+          btnMontTocar.disabled = false;
+          btnMontAnt.disabled = estadoMontagem.etapa === 0;
+          btnMontProx.disabled = estadoMontagem.etapa >= estadoMontagem.total - 1;
+        }
+      },
+    };
+    btnMontGravar.textContent = '⏹ Parar vídeo';
+    btnMontGravar.classList.add('primario');
+    // a vista 3D desenha no formato do vídeo enquanto grava
+    cena.definirTamanhoFixo([tela.width, tela.height - 64]);
+    if (!cena.montando) cena.iniciarMontagem();
+    else cena.etapaMontagem(0);
+    quadro();
+    rec.start(1000);
+    avisar('Gravando a montagem do começo ao fim. O vídeo é baixado sozinho quando terminar.');
+  }
+
   function listaPecasEtapa(): void {
     if (elMontPecas.hidden || !estadoMontagem) return;
     const e = pecasPorEtapa(cfg).find((x) => x.etapa === estadoMontagem!.etapa);
@@ -334,6 +415,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     btnMontTocar,
     btnMontProx,
     btnMontPecas,
+    btnMontGravar,
     h('button', { type: 'button', class: 'rc-btn', title: 'Sair da montagem', onclick: () => cena?.pararMontagem() }, '✕ Sair'),
   );
   const btnMedir = h('button', { type: 'button', class: 'rc-btn', title: 'Régua: clique em dois pontos da vista (piso ou estrutura) para medir a distância', onclick: () => cena?.alternarMedicao() }, '📏 Medir');
@@ -549,13 +631,19 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       app.classList.toggle('rc-montando', !!e);
       btnMontagem.textContent = e ? '✕ Parar montagem' : '🏗 Montagem';
       btnMontagem.classList.toggle('primario', !!e);
-      if (!e) return;
+      if (!e) {
+        gravacao?.parar(); // saiu da montagem gravando: fecha o vídeo com o que foi gravado
+        return;
+      }
       elMontTitulo.textContent = `Etapa ${e.etapa + 1} de ${e.total} · ${e.titulo}`;
       elMontTexto.textContent = ` ${e.texto}${e.pecas ? ` (${e.pecas.toLocaleString('pt-BR')} peças nesta etapa)` : ''}`;
       btnMontTocar.textContent = e.tocando ? '⏸' : '▶';
-      btnMontAnt.disabled = e.etapa === 0;
-      btnMontProx.disabled = e.etapa >= e.total - 1;
+      btnMontAnt.disabled = e.etapa === 0 || !!gravacao;
+      btnMontProx.disabled = e.etapa >= e.total - 1 || !!gravacao;
+      btnMontTocar.disabled = !!gravacao;
       listaPecasEtapa();
+      // gravando: a montagem parou sozinha no fim da última etapa → fecha o vídeo
+      if (gravacao && !e.tocando) gravacao.parar();
     };
     cena.aoMudarApresentacao = (ativa) => {
       btnApresentar.textContent = ativa ? '⏹ Parar apresentação' : '🎬 Apresentar';

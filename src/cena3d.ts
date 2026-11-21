@@ -542,12 +542,29 @@ export class Cena3D {
   }
 
   /** Ajusta o canvas ao tamanho da área; devolve se mudou. */
+  /** Tamanho fixo do desenho (ex.: 1280 × 656 ao gravar vídeo); null volta a seguir a área da tela */
+  private tamanhoFixo: [number, number] | null = null;
+  definirTamanhoFixo(t: [number, number] | null): void {
+    this.tamanhoFixo = t;
+    this.redimensionar();
+  }
+
   private redimensionar(): boolean {
     const w = this.container.clientWidth;
     const h = this.container.clientHeight;
     if (!w || !h) return false;
     const c = this.motor.canvas;
     const antes = `${c.width}x${c.height}x${c.style.width}x${c.style.height}`;
+    if (this.tamanhoFixo) {
+      // desenha no tamanho pedido e mostra reduzido na área, sem distorcer
+      const [tw, th] = this.tamanhoFixo;
+      this.motor.redimensionar(tw, th, 1);
+      const k = Math.min(w / tw, h / th);
+      c.style.width = `${Math.round(tw * k)}px`;
+      c.style.height = `${Math.round(th * k)}px`;
+      this.redesenhar = true;
+      return true;
+    }
     this.motor.redimensionar(w, h, this.densidade);
     this.redesenhar = true;
     return antes !== `${c.width}x${c.height}x${c.style.width}x${c.style.height}`;

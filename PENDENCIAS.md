@@ -332,3 +332,7 @@ e mezanino (estruturas diferentes).
   solução, na janela e na folha impressa. Aço do dinâmico/push back sem os roletes/trilhos das pistas.
 - v0.36.1: "Produtividade da equipe" (%) na janela da proposta (`proposta.produtividadeMontagem`, 25–400%,
   padrão 100): divide as horas de referência (proposta, manuais, CSV, resumo, comparação).
+- v0.37.0: "⏺ Vídeo" na barra da montagem 3D: grava a montagem inteira (do começo ao fim) num vídeo 1280×720
+  (.webm; .mp4 onde só houver ele) com a faixa da etapa e do projeto, pelo MediaRecorder do navegador; a vista
+  3D desenha no formato do vídeo enquanto grava. Sair da montagem ou "Parar vídeo" baixa o que já foi gravado.
+  Conferido no Chrome (arquivo toca, 1280×720). Safari/celular: pode não gravar (aviso).
