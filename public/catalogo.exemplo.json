@@ -1,0 +1,135 @@
+{
+  "_como_usar": "Copie este arquivo como catalogo.json (na mesma pasta do index.html no servidor) e edite. Cada lista é opcional: as que faltarem continuam com o catálogo embutido. Medidas em mm; fy em MPa. Os valores abaixo são os do catálogo embutido, que é de exemplo.",
+  "acos": [
+    {
+      "id": "ZAR-230",
+      "nome": "ZAR 230 (fy 230 MPa)",
+      "fy": 230
+    },
+    {
+      "id": "ZAR-280",
+      "nome": "ZAR 280 (fy 280 MPa)",
+      "fy": 280
+    },
+    {
+      "id": "ZAR-345",
+      "nome": "ZAR 345 (fy 345 MPa)",
+      "fy": 345
+    }
+  ],
+  "colunas": [
+    {
+      "id": "A",
+      "nome": "A",
+      "b": 80,
+      "d": 60,
+      "espessuras": [
+        1.8,
+        2,
+        2.25,
+        2.65
+      ]
+    },
+    {
+      "id": "B",
+      "nome": "B",
+      "b": 100,
+      "d": 70,
+      "espessuras": [
+        1.8,
+        2,
+        2.25,
+        2.65,
+        3
+      ]
+    },
+    {
+      "id": "C",
+      "nome": "C",
+      "b": 120,
+      "d": 80,
+      "espessuras": [
+        2,
+        2.25,
+        2.65,
+        3
+      ]
+    },
+    {
+      "id": "D",
+      "nome": "D",
+      "b": 140,
+      "d": 90,
+      "espessuras": [
+        2.25,
+        2.65,
+        3
+      ]
+    }
+  ],
+  "longarinas": [
+    {
+      "id": "LC80",
+      "nome": "Caixão 80x50",
+      "h": 80,
+      "b": 50,
+      "espessuras": [
+        1.5,
+        1.8,
+        2
+      ]
+    },
+    {
+      "id": "LC100",
+      "nome": "Caixão 100x50",
+      "h": 100,
+      "b": 50,
+      "espessuras": [
+        1.5,
+        1.8,
+        2
+      ]
+    },
+    {
+      "id": "LC120",
+      "nome": "Caixão 120x50",
+      "h": 120,
+      "b": 50,
+      "espessuras": [
+        1.5,
+        1.8,
+        2,
+        2.25
+      ]
+    },
+    {
+      "id": "LC140",
+      "nome": "Caixão 140x50",
+      "h": 140,
+      "b": 50,
+      "espessuras": [
+        1.5,
+        1.8,
+        2,
+        2.25
+      ]
+    },
+    {
+      "id": "LC160",
+      "nome": "Caixão 160x50",
+      "h": 160,
+      "b": 50,
+      "espessuras": [
+        1.8,
+        2,
+        2.25
+      ]
+    }
+  ],
+  "sapatas": [
+    "Sapata RD"
+  ],
+  "travessas": [
+    "CE#1,2"
+  ]
+}

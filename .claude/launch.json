@@ -1,0 +1,27 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "dimensionamento",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "--disable-warning=ExperimentalWarning",
+        "ferramentas/servidor.mjs",
+        "--dev",
+        "--porta",
+        "5173"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "dimensionamento-dist",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "ferramentas/servidor.mjs",
+        "--porta",
+        "4173"
+      ],
+      "port": 4173
+    }
+  ]
+}
