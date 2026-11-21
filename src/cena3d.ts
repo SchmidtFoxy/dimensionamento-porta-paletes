@@ -43,11 +43,17 @@ export interface EstadoMontagem {
   tocando: boolean;
   /** Peças desta etapa */
   pecas: number;
+  /** A câmera acompanha a montagem (de perto na primeira peça de cada etapa, depois abre) */
+  cameraGuiada: boolean;
 }
 
 /** Tempo de queda de cada peça até o lugar (s) e de quanto acima ela vem (mm) */
 const QUEDA_S = 0.7;
 const QUEDA_MM = 2200;
+/** Intervalo entre as peças do primeiro conjunto de cada etapa, montado peça por peça (s) */
+const PASSO_DETALHE_S = 0.55;
+/** Ordem de colocação dentro do conjunto mostrado de perto */
+const ORDEM_DETALHE: Partial<Record<ClassePeca, number>> = { sapata: 0, coluna: 1, pilar: 1, travessa: 2, diagonal: 3, longarina: 4, braco: 4, trilho: 5, vigaPrincipal: 4, vigaSecundaria: 5 };
 /** Material e cor de cada classe de peça na montagem */
 const MAT_MONTAGEM: Partial<Record<ClassePeca, string>> = {
   coluna: 'coluna', pilar: 'coluna', sapata: 'sapata', longarina: 'longarina', piso: 'longarina', trilho: 'longarina', vigaPrincipal: 'longarina', vigaSecundaria: 'longarina', escada: 'longarina',
@@ -281,7 +287,13 @@ export class Cena3D {
     corLong: V3;
     /** Peças da etapa atual numa cor de destaque (imagens do manual) */
     destacar?: boolean;
+    /** Movimentos da câmera guiada nesta etapa: no instante t (s), vai até p olhando para alvo */
+    cenas?: { t: number; p: V3; alvo: V3; dur: number; feito?: boolean }[];
+    /** Grupo mostrado de perto (peça por peça), pintado em destaque durante a etapa */
+    realce?: number | null;
   } | null = null;
+  /** A câmera acompanha a montagem; desliga quando a pessoa mexe na vista */
+  private cameraGuiada = true;
   private matDestaque = material({ cor: corLinear(0xffa31a), metal: 0.2, rugosidade: 0.55 });
   aoMudarMontagem: ((e: EstadoMontagem | null) => void) | null = null;
   /** Minimapa dos modos Andar e Dirigir: planta pequena com a posição de quem anda */
@@ -374,6 +386,10 @@ export class Cena3D {
       this.anim = null;
       this.animEsf = null;
       this.orbita.giroAuto = false;
+      if (this.montagem && this.cameraGuiada) {
+        this.cameraGuiada = false;
+        this.avisarMontagem();
+      }
     };
     this.orbita.aoTerminar = () => this.recentrarGiroscopio();
     this.caminhada = new Caminhada(m.camera, canvas, container);
@@ -1122,6 +1138,7 @@ export class Cena3D {
     if (this.sim) this.pararSimulacao();
     this.pararApresentacao();
     if (this.caminhada.ativa) this.alternarCaminhada();
+    this.cameraGuiada = true;
     this.montagem = { etapa: 0, t: 0, tocando: true, espera: 0, pecas: [], etapas: etapasMontagem(this.cfg), atuais: [], duracao: 0, lotes: new Map(), origem: [0, 0], corLong: BRANCO };
     this.sujo = true;
     this.avisarMontagem();
@@ -1168,12 +1185,60 @@ export class Cena3D {
     const m = this.montagem;
     if (!m) return;
     const e = m.etapas[m.etapa];
-    this.aoMudarMontagem?.({ etapa: m.etapa, total: m.etapas.length, titulo: e.titulo, texto: e.texto, tocando: m.tocando, pecas: m.atuais.length });
+    this.aoMudarMontagem?.({ etapa: m.etapa, total: m.etapas.length, titulo: e.titulo, texto: e.texto, tocando: m.tocando, pecas: m.atuais.length, cameraGuiada: this.cameraGuiada });
   }
 
-  private loteMontagem(classe: ClassePeca, fixo: boolean): { lote: LoteMM; cor: V3 } {
+  get cameraGuiadaAtiva(): boolean {
+    return this.cameraGuiada;
+  }
+
+  /** Liga/desliga a câmera guiada; ao ligar, vai já para o enquadramento da fase atual */
+  definirCameraGuiada(ligar: boolean): void {
+    this.cameraGuiada = ligar;
+    const m = this.montagem;
+    if (ligar && m?.cenas?.length) {
+      const atual = [...m.cenas].reverse().find((c) => c.t <= m.t) ?? m.cenas[0];
+      for (const c of m.cenas) c.feito = c.t <= m.t;
+      this.irSuave(atual.p, atual.alvo, 1100);
+    }
+    this.avisarMontagem();
+  }
+
+  private irSuave(p: V3, alvo: V3, dur: number): void {
+    const cam = this.motor.camera;
+    this.orbita.giroAuto = false;
+    this.animEsf = null;
+    this.anim = { p0: [...cam.posicao] as V3, t0: [...cam.alvo] as V3, p1: p, t1: alvo, inicio: performance.now(), dur };
+  }
+
+  /**
+   * Enquadramento de um conjunto de peças (mm, sistema do layout): câmera em 3/4 vinda de `dir`, longe o
+   * bastante para a caixa caber na tela. Devolve posição e alvo em metros da cena.
+   */
+  private enquadrar(pecas: PecaBim[], dir: V3, fator: number, raioMin = 1.5): { p: V3; alvo: V3 } {
+    const [ox, oz] = this.montagem?.origem ?? [0, 0];
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (const p of pecas) {
+      const r = Math.max(...p.s) / 2;
+      const c3 = [ox + p.c[0], p.c[1], oz + p.c[2]];
+      for (let i = 0; i < 3; i++) {
+        // peça girada: no eixo do giro a medida não muda; nos outros, até metade da diagonal
+        const meia = (p.rotX && i !== 0) || (p.rotZ && i !== 2) ? r : p.s[i] / 2;
+        min[i] = Math.min(min[i], c3[i] - meia);
+        max[i] = Math.max(max[i], c3[i] + meia);
+      }
+    }
+    const alvo: V3 = [((min[0] + max[0]) / 2) * MM, Math.max(0.3, ((min[1] + max[1]) / 2) * MM), ((min[2] + max[2]) / 2) * MM];
+    const raio = Math.max(raioMin, (Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2) * MM);
+    const fov = (this.motor.camera.fov * Math.PI) / 180;
+    const dist = (raio / Math.tan(fov / 2)) * fator / Math.min(1, this.motor.camera.aspecto) + 0.5;
+    return { alvo, p: somar(alvo, escalar(normalizar(dir), dist)) };
+  }
+
+  private loteMontagem(classe: ClassePeca, fixo: boolean, realce = false): { lote: LoteMM; cor: V3 } {
     const m = this.montagem!;
-    const destaque = !fixo && !!m.destacar;
+    const destaque = !fixo && (!!m.destacar || realce);
     const mat = destaque ? 'destaque' : (MAT_MONTAGEM[classe] ?? 'travamento');
     const chave = (fixo ? 'fixo-' : '') + mat;
     let lote = m.lotes.get(chave);
@@ -1197,9 +1262,9 @@ export class Cena3D {
     return p.cor !== undefined && !this.montagem?.destacar ? corL(p.cor) : base;
   }
 
-  private pecaNaCena(p: PecaBim, dy: number, fixo: boolean): void {
-    const { lote, cor: corBase } = this.loteMontagem(p.classe, fixo);
-    const cor = fixo || !this.montagem?.destacar ? this.corDaPeca(p, corBase) : corBase;
+  private pecaNaCena(p: PecaBim, dy: number, fixo: boolean, realce = false): void {
+    const { lote, cor: corBase } = this.loteMontagem(p.classe, fixo, realce);
+    const cor = fixo || !(this.montagem?.destacar || realce) ? this.corDaPeca(p, corBase) : corBase;
     const [ox, oz] = this.montagem!.origem;
     if (p.rotZ) lote.addZ(ox + p.c[0], p.c[1] + dy, oz + p.c[2], p.s[0], p.s[1], p.s[2], p.rotZ, cor);
     else lote.add(ox + p.c[0], p.c[1] + dy, oz + p.c[2], p.s[0], p.s[1], p.s[2], p.rotX ?? 0, cor);
@@ -1220,9 +1285,36 @@ export class Cena3D {
     const atuais = m.pecas.filter((p) => p.etapa === m.etapa);
     const grupos = [...new Set(atuais.map((p) => p.grupo))].sort((a, b) => a - b);
     const indice = new Map(grupos.map((g, i) => [g, i]));
-    m.duracao = Math.min(10, Math.max(2.5, grupos.length * 0.25));
-    const passo = grupos.length > 1 ? m.duracao / (grupos.length - 1) : 0;
-    m.atuais = atuais.map((p) => ({ p, inicio: indice.get(p.grupo)! * passo }));
+    // primeiro conjunto da etapa (um quadro, as longarinas de um vão…): peça por peça, na ordem de montagem
+    const primeiro = atuais
+      .filter((p) => p.grupo === grupos[0])
+      .sort((x, y) => (ORDEM_DETALHE[x.classe] ?? 9) - (ORDEM_DETALHE[y.classe] ?? 9) || x.c[1] - y.c[1] || x.c[2] - y.c[2] || x.c[0] - y.c[0]);
+    const detalhe = primeiro.length <= 40;
+    const ordem = new Map(primeiro.map((p, i) => [p, i]));
+    const fimDetalhe = detalhe ? 0.8 + primeiro.length * PASSO_DETALHE_S + QUEDA_S : 0;
+    const resto = grupos.length - 1;
+    const durResto = Math.min(9, Math.max(resto ? 2 : 0, resto * 0.2));
+    const inicioResto = detalhe ? fimDetalhe + 1.3 : 0;
+    m.realce = detalhe && grupos.length > 1 ? grupos[0] : null;
+    m.atuais = atuais.map((p) => {
+      const i = indice.get(p.grupo)!;
+      if (detalhe && i === 0) return { p, inicio: 0.8 + ordem.get(p)! * PASSO_DETALHE_S };
+      return { p, inicio: inicioResto + (resto > 1 ? ((i - (detalhe ? 1 : 0)) / Math.max(1, resto - (detalhe ? 1 : 0))) * durResto : 0) };
+    });
+    m.duracao = Math.max(...m.atuais.map((x) => x.inicio), 0);
+    // câmera guiada: de perto no primeiro conjunto (de frente para o plano dele) e depois abre para a estrutura
+    m.cenas = [];
+    if (!m.destacar && primeiro.length) {
+      // plano do conjunto: o eixo (x ou z) em que ele é mais fino; a câmera olha de frente para esse plano
+      const extensao = (i: number) => Math.max(...primeiro.map((p) => p.c[i] + ((p.rotX && i !== 0) || (p.rotZ && i !== 2) ? 0 : p.s[i] / 2))) - Math.min(...primeiro.map((p) => p.c[i] - ((p.rotX && i !== 0) || (p.rotZ && i !== 2) ? 0 : p.s[i] / 2)));
+      const dims = [extensao(0), 0, extensao(2)];
+      const dirPerto: V3 = dims[0] <= dims[2] ? [-0.85, 0.35, -0.4] : [-0.4, 0.35, -0.85];
+      const geral = this.enquadrar(m.pecas, [-0.55, 0.5, -0.8], 0.9, 4);
+      if (detalhe && resto > 0) {
+        const perto = this.enquadrar(primeiro, dirPerto, 1.6);
+        m.cenas.push({ t: 0, ...perto, dur: 1400 }, { t: fimDetalhe, ...geral, dur: 2200 });
+      } else m.cenas.push({ t: 0, ...geral, dur: 1600 });
+    }
     // lotes da etapa atual criados já (vazios), para os materiais existirem mesmo antes da primeira peça cair
     for (const { p } of m.atuais) this.loteMontagem(p.classe, false);
     this.quadroMontagem(0);
@@ -1233,12 +1325,18 @@ export class Cena3D {
     const m = this.montagem;
     if (!m || this.sujo) return;
     m.t += dt;
+    if (this.cameraGuiada && m.tocando && m.cenas)
+      for (const c of m.cenas)
+        if (!c.feito && m.t >= c.t) {
+          c.feito = true;
+          this.irSuave(c.p, c.alvo, c.dur);
+        }
     for (const [k, l] of m.lotes) if (!k.startsWith('fixo-')) l.limpar();
     for (const { p, inicio } of m.atuais) {
       const k = (m.t - inicio) / QUEDA_S;
       if (k < 0) continue;
       const e = 1 - Math.pow(1 - Math.min(1, k), 3);
-      this.pecaNaCena(p, (1 - e) * QUEDA_MM, false);
+      this.pecaNaCena(p, (1 - e) * QUEDA_MM, false, p.grupo === m.realce);
     }
     this.redesenhar = true;
     if (m.t < m.duracao + QUEDA_S || !m.tocando) return;

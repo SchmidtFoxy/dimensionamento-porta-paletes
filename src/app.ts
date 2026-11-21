@@ -386,7 +386,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     btnMontGravar.classList.add('primario');
     // a vista 3D desenha no formato do vídeo enquanto grava
     cena.definirTamanhoFixo([tela.width, tela.height - 64]);
-    cena.girarDevagar(true);
+    cena.girarDevagar(!cena.cameraGuiadaAtiva);
     if (!cena.montando) cena.iniciarMontagem();
     else cena.etapaMontagem(0);
     quadro();
@@ -408,6 +408,17 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         : h('span', {}, 'Sem peças nesta etapa.'),
     );
   }
+  const btnMontCamera = h(
+    'button',
+    {
+      type: 'button',
+      class: 'rc-btn ligado',
+      'aria-pressed': 'true',
+      title: 'Câmera guiada: começa de perto na primeira peça de cada etapa e depois abre para a estrutura. Mexer na vista desliga; toque aqui para ligar de novo.',
+      onclick: () => cena?.definirCameraGuiada(!cena.cameraGuiadaAtiva),
+    },
+    '🎥 Câmera',
+  );
   const elMontagem = h(
     'div',
     { class: 'rc-sim rc-montagem', hidden: true, role: 'toolbar', 'aria-label': 'Montagem em 3D' },
@@ -416,6 +427,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     btnMontAnt,
     btnMontTocar,
     btnMontProx,
+    btnMontCamera,
     btnMontPecas,
     btnMontGravar,
     h('button', { type: 'button', class: 'rc-btn', title: 'Sair da montagem', onclick: () => cena?.pararMontagem() }, '✕ Sair'),
@@ -640,6 +652,8 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       elMontTitulo.textContent = `Etapa ${e.etapa + 1} de ${e.total} · ${e.titulo}`;
       elMontTexto.textContent = ` ${e.texto}${e.pecas ? ` (${e.pecas.toLocaleString('pt-BR')} peças nesta etapa)` : ''}`;
       btnMontTocar.textContent = e.tocando ? '⏸' : '▶';
+      btnMontCamera.classList.toggle('ligado', e.cameraGuiada);
+      btnMontCamera.setAttribute('aria-pressed', String(e.cameraGuiada));
       btnMontAnt.disabled = e.etapa === 0 || !!gravacao;
       btnMontProx.disabled = e.etapa >= e.total - 1 || !!gravacao;
       btnMontTocar.disabled = !!gravacao;

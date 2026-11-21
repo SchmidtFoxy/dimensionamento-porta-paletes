@@ -337,3 +337,7 @@ e mezanino (estruturas diferentes).
   3D desenha no formato do vídeo enquanto grava. Sair da montagem ou "Parar vídeo" baixa o que já foi gravado.
   Conferido no Chrome (arquivo toca, 1280×720). Safari/celular: pode não gravar (aviso).
 - v0.37.1: no vídeo da montagem a câmera gira devagar em volta da estrutura (`girarDevagar`).
+- v0.38.0: câmera guiada na montagem 3D: em cada etapa, a câmera vai de perto no primeiro conjunto (um quadro,
+  as longarinas de um vão, uma linha de pilares…), montado peça por peça na ordem (sapata, colunas, travessas,
+  diagonais de baixo para cima…) e pintado em destaque; depois abre para a estrutura enquanto os outros
+  conjuntos se repetem. Mexer na vista desliga; botão "🎥 Câmera" liga de novo. O vídeo usa a câmera guiada.
