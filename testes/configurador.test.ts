@@ -12,7 +12,7 @@ import { codificarProjeto, decodificarProjeto, projetoDoEndereco } from '../src/
 import { ajustarModulo, pisoDaPosicao, trocarPiso, cargaDaPosicao, configPadrao, definirTipoModulo, normalizar, trocarCarga, type RackConfig } from '../src/modelo.ts';
 import { alvosEspalhar, copiarTipoPara } from '../src/menuModulo.ts';
 import { converterParaTipo, modulosDoTipo } from '../src/trocaTipo.ts';
-import { amostraDaClasse, capituloDaFicha, paginasBanco, passosCapacidadeColuna, passosCapacidadeLongarina, passosPesoColuna, passosPesoLongarina } from '../src/bancoProdutos.ts';
+import { amostraDaClasse, capituloDaFicha, idPaginaDaFicha, paginasBanco, passosCapacidadeColuna, passosCapacidadeLongarina, passosPesoColuna, passosPesoLongarina } from '../src/bancoProdutos.ts';
 import { compararProjetos, excluirProjeto, guardarProjeto, listarProjetos } from '../src/projetos.ts';
 import { aplicarModeloGalpao, cenario } from '../src/cenario.ts';
 import { pecasCarga, pecasPalete, sorteio, tipoDaPosicao } from '../src/cargas.ts';
@@ -2109,5 +2109,12 @@ describe('trocar o tipo de um módulo e tipos lado a lado', () => {
     expect(codigosDaVista(c, 'A*')!.every((x) => x.startsWith('A'))).toBe(true);
     expect(codigosDaVista(c, 'Z99')).toBe(null);
     expect(desenhoVista('frontal', c, { bloco: 0, sel: null, tipo: '*' }).split('data-tipo=').length - 1).toBe(todos.length);
+  });
+});
+
+describe('catálogo de peças → banco de produtos', () => {
+  it('toda ficha leva a uma página do livro', () => {
+    const ids = new Set(paginasBanco().map((p) => p.id));
+    for (const f of BANCO_PECAS) expect(`${f.nome}: ${ids.has(idPaginaDaFicha(f))}`).toBe(`${f.nome}: true`);
   });
 });

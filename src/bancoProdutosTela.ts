@@ -24,6 +24,7 @@ import { CONSTANTES_CALCULO, resistenciaColuna, verificarLongarina } from './cal
 import { ACOS, aco, perfilColuna, perfilLongarina, type PerfilColuna, type PerfilLongarina } from './catalogo.ts';
 import type { Produto, RackConfig } from './modelo.ts';
 import { h } from './painel.ts';
+import { semAcento } from './catalogoPecasTela.ts';
 
 // ---------------------------------------------------------------- desenho técnico (SVG)
 
@@ -524,7 +525,21 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
   let direcao = 0;
   const palco = h('div', { class: 'bp-palco' });
   const contador = h('span', { class: 'bp-contador' });
-  const sumario = h('nav', { class: 'bp-sumario', 'aria-label': 'Sumário' });
+  const sumario = h('nav', { class: 'bp-sumario-lista', 'aria-label': 'Sumário' });
+  let busca = '';
+  const campoBusca = h('input', { type: 'search', class: 'bp-busca', placeholder: 'Buscar peça…', 'aria-label': 'Buscar no banco de produtos' }) as HTMLInputElement;
+  /** A página bate com a busca (título, capítulo, outros nomes e textos da ficha) */
+  const bate = (p: PaginaBanco) => !busca.trim() || semAcento([p.titulo, p.capitulo, p.ficha?.nome ?? '', p.ficha?.tambem ?? '', p.ficha?.oQueE ?? ''].join(' ')).includes(semAcento(busca.trim()));
+  campoBusca.addEventListener('input', () => {
+    busca = campoBusca.value;
+    desenharSumario();
+  });
+  campoBusca.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Enter') return;
+    const i = paginas.findIndex(bate);
+    if (i >= 0) ir(i);
+  });
+  const lateral = h('div', { class: 'bp-sumario' }, campoBusca, sumario);
   const btnAnt = h('button', { type: 'button', class: 'bp-virar', 'aria-label': 'Página anterior', title: 'Página anterior (←)', onclick: () => ir(atual - 1) }, '‹');
   const btnProx = h('button', { type: 'button', class: 'bp-virar', 'aria-label': 'Próxima página', title: 'Próxima página (→)', onclick: () => ir(atual + 1) }, '›');
 
@@ -534,7 +549,7 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
   function desenharSumario(): void {
     sumario.replaceChildren(
       ...CAPITULOS.flatMap((c) => {
-        const ps = paginas.map((p, i) => ({ p, i })).filter(({ p }) => p.capitulo === c);
+        const ps = paginas.map((p, i) => ({ p, i })).filter(({ p }) => p.capitulo === c && bate(p));
         if (!ps.length) return [];
         return [
           h('h5', {}, c),
@@ -542,7 +557,8 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
         ];
       }),
     );
-    sumario.querySelector('.bp-item.ativo')?.scrollIntoView({ block: 'nearest' });
+    if (!sumario.childElementCount) sumario.append(h('p', { class: 'bp-vazio' }, 'Nada com esse nome. A busca vê também os outros nomes das peças.'));
+    if (!busca) sumario.querySelector('.bp-item.ativo')?.scrollIntoView({ block: 'nearest' });
   }
 
   function desenhar(animar = true): void {
@@ -595,7 +611,7 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
         h('button', { type: 'button', class: 'rc-btn', onclick: imprimir, title: 'Imprime o livro inteiro (ou salve como PDF)' }, '🖨 Imprimir'),
         h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Fechar', onclick: () => dlg.close() }, '✕'),
       ),
-      h('div', { class: 'bp-meio' }, sumario, h('div', { class: 'bp-folhas' }, btnAnt, palco, btnProx)),
+      h('div', { class: 'bp-meio' }, lateral, h('div', { class: 'bp-folhas' }, btnAnt, palco, btnProx)),
       h('footer', { class: 'bp-base' }, h('button', { type: 'button', class: 'rc-btn', onclick: () => ir(atual - 1) }, '← Anterior'), contador, h('button', { type: 'button', class: 'rc-btn', onclick: () => ir(atual + 1) }, 'Próxima →')),
     ),
   );

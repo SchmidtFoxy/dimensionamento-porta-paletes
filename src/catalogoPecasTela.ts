@@ -14,6 +14,8 @@ export interface ApiCatalogoPecas {
   imagens: (cfg: RackConfig, classes: ClassePeca[]) => Map<ClassePeca, string>;
   /** Abre o manual didático do produto (imprimir / PDF) */
   manual: (produto: Produto) => void;
+  /** Abre a página da peça no banco de produtos */
+  banco?: (f: FichaPeca) => void;
 }
 
 /** Projeto com o produto trocado (as outras configurações do projeto ficam) */
@@ -75,7 +77,7 @@ export function bancoPecasCsv(cfg: RackConfig): string {
 }
 
 /** Cartão de uma peça (tela e manual); `irPara` deixa clicar no produto da lista "Usada em" */
-export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { quantidade: number; perfis: string[] }, irPara?: (p: Produto) => void): HTMLElement {
+export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { quantidade: number; perfis: string[] }, irPara?: (p: Produto) => void, banco?: (f: FichaPeca) => void): HTMLElement {
   const linha = (rotulo: string, texto: string) => h('p', {}, h('b', {}, `${rotulo} `), texto);
   return h(
     'article',
@@ -97,6 +99,7 @@ export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { qua
         h('b', {}, 'Usada em: '),
         ...f.produtos.flatMap((p, i) => [i ? ', ' : '', irPara ? h('button', { type: 'button', class: 'rc-link', onclick: () => irPara(p) }, PRODUTO_DIDATICO[p].nome) : PRODUTO_DIDATICO[p].nome]),
       ),
+      banco ? h('button', { type: 'button', class: 'rc-link rc-peca-banco', onclick: () => banco(f) }, '📚 Desenhos, peso e capacidade no banco de produtos') : null,
       uso ? h('p', { class: 'rc-peca-uso' }, `Neste projeto: ${uso.quantidade.toLocaleString('pt-BR')} un.${uso.perfis.length ? ` · ${uso.perfis.slice(0, 4).join(', ')}${uso.perfis.length > 4 ? '…' : ''}` : ''}`) : null,
     ),
   );
@@ -145,7 +148,7 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas): vo
           h('button', { type: 'button', class: 'rc-btn', onclick: () => baixar(new TextEncoder().encode(bancoPecasCsv(cfg)), nomeArquivo(cfg, 'Banco de pecas', 'csv'), 'text/csv;charset=utf-8') }, '⬇ Planilha do banco de peças (CSV)'),
         ),
         h('div', { class: 'rc-pecas-lista rc-pecas-todas' }, ...BANCO_PECAS.map((f, i) => {
-          const c = cartaoPeca(f, undefined, undefined, irPara);
+          const c = cartaoPeca(f, undefined, undefined, irPara, api.banco);
           c.dataset.ficha = String(i);
           c.querySelector('.rc-peca-img')?.remove();
           return c;
@@ -173,7 +176,7 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas): vo
       imgsCache.set(atual, imgs);
       lista.replaceChildren(
         ...fichas.map((f) => {
-          const c = cartaoPeca(f, f.classe ? imgs.get(f.classe) : undefined, f.classe ? uso.get(f.classe) : undefined, irPara);
+          const c = cartaoPeca(f, f.classe ? imgs.get(f.classe) : undefined, f.classe ? uso.get(f.classe) : undefined, irPara, api.banco);
           c.dataset.ficha = String(BANCO_PECAS.indexOf(f));
           return c;
         }),

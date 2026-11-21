@@ -372,3 +372,6 @@ e mezanino (estruturas diferentes).
   selecionar todos os módulos dele (menu de vários) ou trocar todos para outro tipo. O menu do módulo (e o de
   vários) ganhou "Virar outro tipo": o B01 vira A03 copiando de um A03 o tipo, vão, altura, acessórios e pisos
   (src/trocaTipo.ts); avisa se o bloco tem outros níveis e o resultado fica só parecido.
+- v0.40.2: busca no sumário do banco de produtos (sem acento, vê os outros nomes; Enter vai à primeira) e, no
+  catálogo de peças, cada cartão com "📚 Desenhos, peso e capacidade no banco de produtos", que abre o livro
+  direto na página da peça.

@@ -214,3 +214,10 @@ export function medidasDaPeca(p: PecaBim): { comprimento: number; secao: [number
   const [a, b, c] = [...p.s].sort((x, y) => y - x);
   return { comprimento: p.comprimento || a, secao: [b, c] };
 }
+
+/** Página do livro de uma ficha (coluna e longarina: a do primeiro perfil) */
+export function idPaginaDaFicha(f: FichaPeca): string {
+  if (f.classe === 'coluna') return `coluna-${slug(PERFIS_COLUNA[0]?.id ?? '')}`;
+  if (f.classe === 'longarina') return `longarina-${slug(PERFIS_LONGARINA[0]?.id ?? '')}`;
+  return slug(f.nome);
+}

@@ -37,6 +37,7 @@ import { abrirRevisoes, salvarRevisao } from './revisoes.ts';
 import { abrirSolucoes } from './solucoesTela.ts';
 import { abrirCatalogoPecas, comProduto } from './catalogoPecasTela.ts';
 import { abrirBancoProdutos } from './bancoProdutosTela.ts';
+import { idPaginaDaFicha } from './bancoProdutos.ts';
 import { fichasDoProduto } from './bancoPecas.ts';
 import { type ImagensProduto, imprimirManualPecas, montarManualPecas } from './manualPecas.ts';
 import { ETAPAS_DRIVEIN } from './etapasDriveIn.ts';
@@ -1780,6 +1781,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     abrirCatalogoPecas(app, {
       atual: getConfig,
       imagens: (c, classes) => cena?.capturarPecas(c, classes) ?? new Map(),
+      banco: (f) => abrirBancoProdutos(app, { atual: getConfig }, idPaginaDaFicha(f)),
       manual: (p) => manualPecas([p]),
     });
   }
