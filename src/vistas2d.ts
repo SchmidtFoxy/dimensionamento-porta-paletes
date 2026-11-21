@@ -21,6 +21,8 @@ export interface OpcoesVista {
   selecionando?: boolean;
   /** Frontal / lateral de um tipo de módulo só (código A01, B02…) em vez do bloco */
   tipo?: string | null;
+  /** Tipo de módulo em foco na vista 3D (para marcar os botões "No 3D" da aba Módulos) */
+  foco?: { codigos: string[]; isolar: boolean } | null;
 }
 
 type ParteTipo = 'ambas' | 'frontal' | 'lateral';
@@ -459,6 +461,14 @@ export function tabelaPecasTipo(cfg: RackConfig, t: TipoDeModulo): string {
   return `<table class="rc-tabela rc-pecas-tipo"><thead><tr><th>Peça</th><th>Especificação</th><th class="num">Inicial</th><th class="num">Contin.</th><th class="num">Total</th></tr></thead><tbody>${linhas}</tbody></table><small class="rc-pecas-peso">Aço de um módulo de continuação ≈ ${fmt(pesoContinuacaoKg)} kg (colunas e longarinas). Travessas, diagonais e acessórios estão nos quantitativos.</small>`;
 }
 
+/** Botões "No 3D" de um tipo de módulo: destacar, mostrar só ele e levar a câmera até ele */
+function botoes3d(codigo: string, foco: OpcoesVista['foco']): string {
+  const ativo = !!foco?.codigos.includes(codigo);
+  const b = (acao: string, texto: string, ligado: boolean, dica: string) =>
+    `<button type="button" class="rc-btn rc-btn-mini${ligado ? ' primario' : ''}" data-foco="${codigo}:${acao}" aria-pressed="${ligado}" title="${dica}">${texto}</button>`;
+  return `<div class="rc-tipo-3d-linha"><span>No 3D</span>${b('destacar', 'Destacar', ativo && !foco!.isolar, 'Caixa e contorno nos módulos deste tipo, na vista 3D')}${b('isolar', 'Só eles', ativo && foco!.isolar, 'Esconde o resto da estrutura na vista 3D')}${b('ir', 'Levar até eles', false, 'Abre a vista 3D com a câmera nos módulos deste tipo')}</div>`;
+}
+
 /** O tipo pedido existe no projeto? */
 const tipoValido = (cfg: RackConfig, codigo: string | null | undefined): codigo is string => !!codigo && tiposDeModulo(cfg).tipos.some((t) => t.codigo === codigo);
 
@@ -550,7 +560,7 @@ export function renderVista(vista: Vista2D, cfg: RackConfig, o: OpcoesVista): st
     const cartoes = tipos
       .map(
         (t) =>
-          `<figure class="rc-tipo-mod"><figcaption><b>${t.codigo}</b> <span>${resumoTipo(t)}</span><small>${t.quantidade} un. (${t.iniciais} inicial(is) + ${t.continuacoes} continuação) · bloco(s) ${t.blocos.map((b) => b + 1).join(', ')}</small></figcaption>${desenhoTipo(cfg, t.codigo)}<details class="rc-pecas"><summary>Peças do ${t.codigo}</summary>${tabelaPecasTipo(cfg, t)}</details></figure>`,
+          `<figure class="rc-tipo-mod"><figcaption><b>${t.codigo}</b> <span>${resumoTipo(t)}</span><small>${t.quantidade} un. (${t.iniciais} inicial(is) + ${t.continuacoes} continuação) · bloco(s) ${t.blocos.map((b) => b + 1).join(', ')}</small></figcaption>${botoes3d(t.codigo, o.foco)}${desenhoTipo(cfg, t.codigo)}<details class="rc-pecas"><summary>Peças do ${t.codigo}</summary>${tabelaPecasTipo(cfg, t)}</details></figure>`,
       )
       .join('');
     return `<div class="rc-v2d-topo"><h2>${TITULOS[vista]}</h2><div class="rc-fichas">${fichas.map((f) => `<span>${f}</span>`).join('')}</div><small>${dica} · cotas em mm</small><button type="button" class="rc-btn rc-btn-mini" data-baixar-svg title="Baixa todos os tipos num arquivo SVG">Baixar SVG</button></div><div class="rc-v2d-tipos">${cartoes}</div>`;

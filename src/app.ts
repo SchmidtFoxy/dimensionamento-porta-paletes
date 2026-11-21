@@ -989,7 +989,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       renderAbas();
       return;
     }
-    if (vista !== '3d') el2d.innerHTML = renderVista(vista, cfg, { bloco: vistaBloco, sel: modSel, varios, selecionando, tipo: vistaTipo });
+    if (vista !== '3d') el2d.innerHTML = renderVista(vista, cfg, { bloco: vistaBloco, sel: modSel, varios, selecionando, tipo: vistaTipo, foco: cena?.focoDeTipo ?? null });
     const q = quantitativos(cfg);
     const v = verificar(cfg);
     const erros = v.avisos.filter((a) => a.nivel === 'erro').length;
@@ -1299,6 +1299,20 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       const svg = `<?xml version="1.0" encoding="UTF-8"?>\n${!baseadoEmPortaPaletes(cfg) && vista !== 'modulos' ? svgComEstilo(cfg.produto === 'driveIn' ? desenhoDriveIn(vista, cfg) : cfg.produto === 'mezanino' ? desenhoMezanino(vista, cfg) : desenhoFluxo(vista, cfg)) : svgAutonomo(vista, cfg, vistaBloco, vistaTipo)}`;
       const nome = (vista === 'frontal' || vista === 'lateral') && vistaTipo ? `${NOME_VISTA[vista]} ${nomeDaSelecaoTipo(vistaTipo)}` : vista === 'frontal' ? `${NOME_VISTA.frontal} bloco ${vistaBloco + 1}` : NOME_VISTA[vista];
       baixar(new TextEncoder().encode(svg), nomeArquivo(cfg, nome, 'svg'), 'image/svg+xml');
+      return true;
+    }
+    // aba Módulos: botões "No 3D" de cada tipo
+    const botaoFoco = alvo.closest('[data-foco]');
+    if (botaoFoco && cena) {
+      const [codigo, acao] = (botaoFoco.getAttribute('data-foco') ?? '').split(':');
+      const f = cena.focoDeTipo;
+      const ativo = !!f?.codigos.includes(codigo);
+      if (acao === 'destacar') cena.definirFocoTipo(ativo && !f!.isolar ? null : { codigos: [codigo], isolar: false });
+      else if (acao === 'isolar') cena.definirFocoTipo(ativo && f!.isolar ? null : { codigos: [codigo], isolar: true });
+      else if (!ativo) cena.definirFocoTipo({ codigos: [codigo], isolar: false });
+      mudarVista('3d');
+      if (acao === 'ir' || cena.focoDeTipo) cena.irParaTipo([codigo]);
+      chipFocoTipo();
       return true;
     }
     const grupoTipo = alvo.closest('[data-tipo]');

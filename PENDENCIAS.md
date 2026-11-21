@@ -424,3 +424,5 @@ e mezanino (estruturas diferentes).
 - v0.43.8: telas novas no celular: início com o nome do produto e "projeto aberto" empilhados e o "Não sabe
   qual?" numa linha própria; central de aprendizado e banco de produtos sem o subtítulo apertando o título,
   seções da central em chips que rolam de lado e cartões em uma coluna.
+- v0.43.9: aba Módulos com botões "No 3D" em cada tipo (Destacar, Só eles, Levar até eles): vão direto para a
+  vista 3D com o tipo em foco, sem passar pelo menu do tipo; o botão ligado fica marcado ao voltar à aba.

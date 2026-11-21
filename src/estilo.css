@@ -1512,3 +1512,6 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
   .ca-corpo { padding: 6px 12px 24px; }
   .ca-prods, .ca-cartoes, .ca-glossario { grid-template-columns: 1fr; }
 }
+/* ---------- aba Módulos: botões "No 3D" em cada tipo (v0.43.9) */
+.rc-tipo-3d-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.rc-tipo-3d-linha > span { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--texto-2); margin-right: 2px; }
