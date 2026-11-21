@@ -296,6 +296,9 @@ const MINUTOS_POR_M2: Partial<Record<ClassePeca, number>> = { pisoMezanino: 12, 
 export const EQUIPE_MONTAGEM = 4;
 export const HORAS_POR_DIA = 8;
 
+/** Fator da produtividade informada na proposta (1 = referência) */
+const fatorProdutividade = (cfg: RackConfig): number => Math.max(0.25, (cfg.proposta?.produtividadeMontagem || 100) / 100);
+
 /** Minutos × pessoa para montar uma peça */
 export function minutosDaPeca(p: PecaBim): number {
   const m2 = MINUTOS_POR_M2[p.classe];
@@ -321,7 +324,7 @@ export function cronogramaMontagem(cfg: RackConfig, equipe = cfg.proposta?.equip
 
 /** Prazo de montagem de referência: horas × pessoa e dias úteis com a equipe padrão */
 export function prazoMontagem(cfg: RackConfig, equipe = cfg.proposta?.equipeMontagem || EQUIPE_MONTAGEM): { horas: number; dias: number; equipe: number } {
-  const horas = pecasDoProjeto(cfg).reduce((s, p) => s + minutosDaPeca(p), 0) / 60;
+  const horas = pecasDoProjeto(cfg).reduce((s, p) => s + minutosDaPeca(p), 0) / 60 / fatorProdutividade(cfg);
   return { horas, dias: Math.max(1, Math.ceil(horas / (equipe * HORAS_POR_DIA))), equipe };
 }
 
@@ -352,7 +355,7 @@ export function pecasPorEtapa(cfg: RackConfig): { etapa: number; titulo: string;
         grupos.set(chave, g);
       }
       const itens = [...grupos.values()].sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR') || y.comprimento - x.comprimento);
-      return { etapa: k, titulo: e.titulo, itens, horas: minutos / 60 };
+      return { etapa: k, titulo: e.titulo, itens, horas: minutos / 60 / fatorProdutividade(cfg) };
     })
     .filter((e) => e.itens.length);
 }

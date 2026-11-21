@@ -1970,3 +1970,15 @@ describe('comparar soluções: aço e montagem', () => {
     }
   });
 });
+
+describe('produtividade da equipe', () => {
+  it('120% monta em menos horas; o padrão é 100%', () => {
+    const c = configPadrao();
+    expect(c.proposta.produtividadeMontagem).toBe(100);
+    const h100 = prazoMontagem(c).horas;
+    c.proposta.produtividadeMontagem = 200;
+    expect(Math.abs(prazoMontagem(c).horas - h100 / 2) < 1e-9).toBe(true);
+    expect(Math.abs(pecasPorEtapa(c).reduce((s, e) => s + e.horas, 0) - h100 / 2) < 1e-6).toBe(true);
+    expect(normalizar({ ...JSON.parse(JSON.stringify(c)), proposta: { produtividadeMontagem: 9999 } }).proposta.produtividadeMontagem).toBe(400);
+  });
+});

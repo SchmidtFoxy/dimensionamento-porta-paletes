@@ -759,6 +759,8 @@ export interface Proposta {
   montagem: 'inclusa' | 'naoInclusa' | 'aParte';
   /** Montadores na equipe (para o prazo de montagem de referência) */
   equipeMontagem: number;
+  /** Produtividade da equipe em relação à referência (%): 120 = monta 20% mais rápido */
+  produtividadeMontagem: number;
   frete: 'incluso' | 'fob' | 'aParte';
   impostos: string;
   garantia: string;
@@ -785,6 +787,7 @@ export function propostaPadrao(): Proposta {
     prazoEntrega: '30 dias úteis após a aprovação do projeto executivo',
     montagem: 'inclusa',
     equipeMontagem: 4,
+    produtividadeMontagem: 100,
     frete: 'incluso',
     impostos: 'Impostos inclusos conforme a legislação vigente.',
     garantia: '12 meses contra defeitos de fabricação',
@@ -1028,6 +1031,7 @@ function lerProposta(v: any): Proposta {
     prazoEntrega: txt(o.prazoEntrega, p.prazoEntrega, 500),
     montagem: umDe(o.montagem, ['inclusa', 'naoInclusa', 'aParte'] as const, p.montagem),
     equipeMontagem: int(o.equipeMontagem, p.equipeMontagem, [1, 50]),
+    produtividadeMontagem: int(o.produtividadeMontagem, p.produtividadeMontagem, [25, 400]),
     frete: umDe(o.frete, ['incluso', 'fob', 'aParte'] as const, p.frete),
     impostos: txt(o.impostos, p.impostos, 500),
     garantia: txt(o.garantia, p.garantia, 500),

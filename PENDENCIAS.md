@@ -330,3 +330,5 @@ e mezanino (estruturas diferentes).
 - v0.35.1: "Montagem de referência: ≈ N dias úteis…" na seção Orçamento do resumo (todos os produtos).
 - v0.36.0: "Comparar soluções" com aço estrutural (t e kg por posição) e prazo de montagem de referência de cada
   solução, na janela e na folha impressa. Aço do dinâmico/push back sem os roletes/trilhos das pistas.
+- v0.36.1: "Produtividade da equipe" (%) na janela da proposta (`proposta.produtividadeMontagem`, 25–400%,
+  padrão 100): divide as horas de referência (proposta, manuais, CSV, resumo, comparação).

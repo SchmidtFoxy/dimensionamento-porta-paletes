@@ -286,6 +286,7 @@ export function abrirProposta(raiz: HTMLElement, ctx: Ctx, opcoes: OpcoesPropost
                 (v) => mudar((c) => (c.proposta.montagem = v)),
               ),
               campoNumero('Montadores na equipe', p.equipeMontagem, [1, 50], (v) => mudar((c) => (c.proposta.equipeMontagem = Math.round(v))), { un: 'pessoas' }),
+              campoNumero('Produtividade da equipe', p.produtividadeMontagem, [25, 400], (v) => mudar((c) => (c.proposta.produtividadeMontagem = Math.round(v))), { un: '%', passo: 5 }),
               campoSelect(
                 'Frete',
                 [
