@@ -435,3 +435,5 @@ e mezanino (estruturas diferentes).
   estrutura de verdade, no produto do projeto quando ela é dele; imagens guardadas enquanto a central está aberta.
 - v0.44.3: teste da central com "Peças para revisar" (as que errou, em chips que abrem o banco de produtos;
   saem quando acerta) e o passo "Teste o que aprendeu" da trilha marcado sozinho com 80% em 10 perguntas.
+- v0.44.4: imagens 3D dos produtos da tela de início guardadas no navegador (por versão, ~270 KB): da segunda
+  vez em diante a tela abre com as imagens na hora, sem refazer o 3D.

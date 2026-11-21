@@ -1703,6 +1703,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       comparar: solucoes,
       aoFechar,
       vitrine: cena ? (p) => cena?.capturarVitrine(comProduto(configPadrao(), p)) : undefined,
+      versao: VERSAO,
       aprender: {
         central: () => central(),
         banco: () => bancoProdutos(),

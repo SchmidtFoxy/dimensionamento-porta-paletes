@@ -33,6 +33,8 @@ export interface ApiInicio {
   aoFechar?: () => void;
   /** Imagem 3D de apresentação do produto (sem 3D: undefined) */
   vitrine?: (p: Produto) => string | undefined;
+  /** Versão do configurador: as imagens guardadas no navegador valem só para ela */
+  versao?: string;
   /** Central de aprendizado e atalhos dela (manuais, banco de produtos, catálogo) */
   aprender?: {
     central: () => void;
@@ -56,8 +58,29 @@ export const NOME_FLUXO: Record<ModoAssistente, string> = {
   completo: 'Completo',
 };
 
-/** Imagens dos produtos já geradas nesta sessão (a tela abre de novo sem refazer o 3D) */
+/** Imagens dos produtos já geradas (a tela abre de novo sem refazer o 3D); guardadas também no navegador */
 const vitrines = new Map<Produto, string | null>();
+const CHAVE_VITRINES = 'rack-configurador:vitrines';
+let vitrinesLidas = false;
+function lerVitrines(versao: string): void {
+  if (vitrinesLidas) return;
+  vitrinesLidas = true;
+  try {
+    const g = JSON.parse(localStorage.getItem(CHAVE_VITRINES) ?? 'null') as { versao?: string; imagens?: Record<string, string> } | null;
+    if (g?.versao === versao && g.imagens) for (const [p, src] of Object.entries(g.imagens)) if (typeof src === 'string' && src.startsWith('data:image/')) vitrines.set(p as Produto, src);
+  } catch {
+    /* sem imagens guardadas */
+  }
+}
+function gravarVitrines(versao: string): void {
+  const imagens: Record<string, string> = {};
+  for (const [p, src] of vitrines) if (src) imagens[p] = src;
+  try {
+    localStorage.setItem(CHAVE_VITRINES, JSON.stringify({ versao, imagens }));
+  } catch {
+    /* navegador cheio: as imagens valem só nesta visita */
+  }
+}
 
 const quando = (iso: string): string => {
   const d = new Date(iso);
@@ -86,6 +109,7 @@ export function abrirInicio(raiz: HTMLElement, api: ApiInicio): void {
   };
 
   // ---- produtos: cartão com o 3D do produto (gerado aos poucos, depois que a janela aparece)
+  if (api.versao) lerVitrines(api.versao);
   const fila: (() => void)[] = [];
   const cartoesProduto = PRODUTOS.map(([id, nome, pronto]) => {
     const p = id as Produto;
@@ -97,6 +121,7 @@ export function abrirInicio(raiz: HTMLElement, api: ApiInicio): void {
       fila.push(() => {
         const src = api.vitrine!(p) ?? null;
         vitrines.set(p, src);
+        if (api.versao && src && fila.length === 0) gravarVitrines(api.versao);
         foto.classList.remove('carregando');
         pintar(src);
       });
