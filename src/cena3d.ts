@@ -542,6 +542,12 @@ export class Cena3D {
   }
 
   /** Ajusta o canvas ao tamanho da área; devolve se mudou. */
+  /** Giro lento da câmera em volta do alvo (vídeo da montagem): uma volta a cada ~6 min; false para */
+  girarDevagar(ligar: boolean): void {
+    this.orbita.velocidadeGiroAuto = ligar ? 0.16 : 0.6;
+    this.orbita.giroAuto = ligar;
+  }
+
   /** Tamanho fixo do desenho (ex.: 1280 × 656 ao gravar vídeo); null volta a seguir a área da tela */
   private tamanhoFixo: [number, number] | null = null;
   definirTamanhoFixo(t: [number, number] | null): void {

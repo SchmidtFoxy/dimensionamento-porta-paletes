@@ -370,6 +370,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         gravacao = null;
         ativo = false;
         cena?.definirTamanhoFixo(null);
+        cena?.girarDevagar(false);
         btnMontGravar.textContent = '⏺ Vídeo';
         btnMontGravar.classList.remove('primario');
         if (rec.state !== 'inactive') rec.stop();
@@ -385,6 +386,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     btnMontGravar.classList.add('primario');
     // a vista 3D desenha no formato do vídeo enquanto grava
     cena.definirTamanhoFixo([tela.width, tela.height - 64]);
+    cena.girarDevagar(true);
     if (!cena.montando) cena.iniciarMontagem();
     else cena.etapaMontagem(0);
     quadro();

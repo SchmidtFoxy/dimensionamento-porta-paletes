@@ -336,3 +336,4 @@ e mezanino (estruturas diferentes).
   (.webm; .mp4 onde só houver ele) com a faixa da etapa e do projeto, pelo MediaRecorder do navegador; a vista
   3D desenha no formato do vídeo enquanto grava. Sair da montagem ou "Parar vídeo" baixa o que já foi gravado.
   Conferido no Chrome (arquivo toca, 1280×720). Safari/celular: pode não gravar (aviso).
+- v0.37.1: no vídeo da montagem a câmera gira devagar em volta da estrutura (`girarDevagar`).
