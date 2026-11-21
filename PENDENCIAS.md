@@ -420,3 +420,4 @@ e mezanino (estruturas diferentes).
   montagem" (montagem em 3D, peça por peça).
 - v0.43.6: sem emojis no banco de produtos (título com o ícone do livro, "Imprimir"), no menu do tipo de módulo
   e no aviso do tipo em foco no 3D.
+- v0.43.7: "Eu monto os blocos" com o corredor entre os blocos editável (em metros).
