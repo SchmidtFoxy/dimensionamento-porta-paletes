@@ -37,6 +37,8 @@ import { abrirRevisoes, salvarRevisao } from './revisoes.ts';
 import { abrirSolucoes } from './solucoesTela.ts';
 import { abrirCatalogoPecas, comProduto } from './catalogoPecasTela.ts';
 import { abrirBancoProdutos } from './bancoProdutosTela.ts';
+import { abrirCentral } from './centralTela.ts';
+import { bancoPecasCsv } from './catalogoPecasTela.ts';
 import { idPaginaDaFicha } from './bancoProdutos.ts';
 import { fichasDoProduto } from './bancoPecas.ts';
 import { type ImagensProduto, imprimirManualPecas, montarManualPecas } from './manualPecas.ts';
@@ -259,6 +261,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
   const btnMostrarPainel = h('button', { type: 'button', class: 'rc-btn rc-btn-mostrar-painel', title: 'Mostrar o painel das etapas', onclick: () => alternarPainel(false) }, '☰ Etapas');
   // alça da gaveta (só aparece no celular)
   const elAlca = h('div', { class: 'rc-alca', role: 'button', tabindex: '0', 'aria-label': 'Arraste para subir ou descer o painel; toque para abrir ou recolher' }, h('i'));
+  const btnAprender = h('button', { type: 'button', class: 'rc-btn rc-btn-aprender', title: 'Central de aprendizado: produtos, peças, manuais, montagem, glossário e segurança num lugar só', onclick: () => central() }, '🎓 Aprender');
   const btnAjuda = h('button', { type: 'button', class: 'rc-btn rc-btn-ajuda', title: 'Tour guiado: o que é cada parte da tela', 'aria-label': 'Tour guiado', onclick: () => abrirTour() }, '?');
   const btnRapido = h('button', { type: 'button', title: 'Poucas perguntas, o resto é automático', onclick: () => mudarModo('rapido') }, 'Rápido');
   const btnCompleto = h('button', { type: 'button', title: 'Todas as etapas técnicas', onclick: () => mudarModo('completo') }, 'Completo');
@@ -567,6 +570,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       btnInicio,
       btnTema,
       elModo,
+      btnAprender,
       btnAjuda,
       btnLetras,
       btnVidro,
@@ -603,7 +607,8 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         ['Salvar projeto (Ctrl+S)', () => salvarNaLista()],
         ['Revisões do projeto…', revisoes],
         ['Comparar soluções para um espaço…', solucoes],
-        ['Banco de produtos (livro das peças)…', () => abrirBancoProdutos(app, { atual: getConfig })],
+        ['Central de aprendizado…', () => central()],
+        ['Banco de produtos (livro das peças)…', () => bancoProdutos()],
         ['Catálogo de peças…', catalogoPecas],
         ['Atalhos de teclado', () => abrirAtalhos()],
         ['Zerar estrutura', zerarEstrutura],
@@ -1777,13 +1782,40 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     }
   }
 
-  function catalogoPecas(): void {
+  /** Central de aprendizado: junta produtos, banco, catálogo, manuais, montagem, glossário e segurança */
+  function central(): void {
+    abrirCentral(app, {
+      atual: getConfig,
+      imagem3d: (c, classe, p) => cena?.capturarPecas(comProduto(c, p), [classe], 720, 420).get(classe),
+      banco: (inicio) => bancoProdutos(inicio),
+      catalogo: (p) => catalogoPecas(p),
+      manualDidatico: (ps) => manualPecas(ps),
+      manualDidaticoWord: (ps) => void manualPecasWord(ps),
+      manualMontagem: () => (baseadoEmPortaPaletes(cfg) ? imprimirManual(cfg, etapas3d()) : imprimirManualTecnico(cfg, cena?.capturar() ?? null, lerEmpresa(), etapas3d())),
+      manualTecnico: () => imprimirManualTecnico(cfg, cena?.capturar() ?? null, lerEmpresa(), etapas3d()),
+      manualTecnicoWord: () => void manualTecnicoWord(),
+      planilhaBanco: () => baixar(new TextEncoder().encode(bancoPecasCsv(cfg)), nomeArquivo(cfg, 'Banco de pecas', 'csv'), 'text/csv;charset=utf-8'),
+      montagem3d: () => {
+        if (vista !== '3d') mudarVista('3d');
+        if (!cena?.montando) cena?.iniciarMontagem();
+      },
+      tour: () => abrirTour(),
+      solucoes: () => solucoes(),
+    });
+  }
+
+  /** Banco de produtos (livro), com as imagens 3D das peças em destaque */
+  function bancoProdutos(inicio?: string): void {
+    abrirBancoProdutos(app, { atual: getConfig, imagem3d: (c, classe, p) => cena?.capturarPecas(comProduto(c, p), [classe], 960, 520).get(classe) }, inicio);
+  }
+
+  function catalogoPecas(inicio?: RackConfig['produto'] | 'todas'): void {
     abrirCatalogoPecas(app, {
       atual: getConfig,
       imagens: (c, classes) => cena?.capturarPecas(c, classes) ?? new Map(),
-      banco: (f) => abrirBancoProdutos(app, { atual: getConfig }, idPaginaDaFicha(f)),
+      banco: (f) => bancoProdutos(idPaginaDaFicha(f)),
       manual: (p) => manualPecas([p]),
-    });
+    }, inicio);
   }
 
   function solucoes(): void {

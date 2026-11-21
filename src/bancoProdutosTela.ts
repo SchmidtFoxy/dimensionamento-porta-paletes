@@ -490,9 +490,55 @@ function paginaAco(cfg: RackConfig): HTMLElement[] {
 
 // ---------------------------------------------------------------- janela (livro)
 
+interface CtxPagina {
+  cfg: RackConfig;
+  espessuras: Map<string, number>;
+  cache: Map<Produto, PecaBim[]>;
+  paginas: PaginaBanco[];
+  irPara: (id: string) => void;
+  redesenhar: () => void;
+  /** Imagem 3D da classe em destaque na estrutura do produto (vazio sem 3D) */
+  imagem3d?: (classe: ClassePeca, produto: Produto) => string | undefined;
+  /** Imagens já geradas (chave produto:classe; null = não saiu) */
+  imagens: Map<string, string | null>;
+}
+
+/** Classe e produto da imagem 3D da página (o produto do projeto, se a peça é dele) */
+export function alvo3d(pg: PaginaBanco, cfg: RackConfig): { classe: ClassePeca; produto: Produto; chave: string } | null {
+  const classe = pg.tipo === 'coluna' ? 'coluna' : pg.tipo === 'longarina' ? 'longarina' : pg.ficha?.classe;
+  if (!classe || !pg.ficha) return null;
+  const produto = pg.ficha.produtos.includes(cfg.produto) ? cfg.produto : pg.ficha.produtos[0];
+  return { classe: classe as ClassePeca, produto, chave: `${produto}:${classe}` };
+}
+
+/** Figura 3D: a peça em destaque (rosa) na estrutura; gerada depois que a página aparece */
+function bloco3d(pg: PaginaBanco, ctx: CtxPagina): HTMLElement | null {
+  const a = alvo3d(pg, ctx.cfg);
+  if (!a || !ctx.imagem3d) return null;
+  const legenda = h('figcaption', {}, `Na estrutura: ${pg.ficha!.nome.toLowerCase()} em destaque (rosa), no projeto aberto como ${PRODUTO_DIDATICO[a.produto].nome}${pg.tipo === 'coluna' || pg.tipo === 'longarina' ? ' (o perfil do desenho pode ser outro)' : ''}`);
+  const fig = h('figure', { class: 'bp-fig bp-fig3d' });
+  const pintar = (src: string | null | undefined) => {
+    if (src) fig.replaceChildren(h('img', { src, alt: `${pg.ficha!.nome} em destaque na estrutura 3D` }), legenda);
+    else fig.remove();
+  };
+  if (ctx.imagens.has(a.chave)) pintar(ctx.imagens.get(a.chave));
+  else {
+    fig.replaceChildren(h('div', { class: 'bp-3d-carregando' }, 'Gerando a imagem 3D…'), legenda);
+    setTimeout(() => {
+      if (!fig.isConnected) return;
+      const src = ctx.imagem3d!(a.classe, a.produto) ?? null;
+      ctx.imagens.set(a.chave, src);
+      pintar(src);
+    }, 60);
+  }
+  return fig;
+}
+
 /** Monta o conteúdo de uma página (para a tela e para a impressão) */
-function conteudoPagina(pg: PaginaBanco, i: number, total: number, ctx: { cfg: RackConfig; espessuras: Map<string, number>; cache: Map<Produto, PecaBim[]>; paginas: PaginaBanco[]; irPara: (id: string) => void; redesenhar: () => void }): HTMLElement {
+function conteudoPagina(pg: PaginaBanco, i: number, total: number, ctx: CtxPagina): HTMLElement {
   const corpo: HTMLElement[] = [];
+  const fig3d = bloco3d(pg, ctx);
+  if (fig3d) corpo.push(fig3d);
   if (pg.tipo === 'capa') corpo.push(...paginaCapa(ctx.paginas, ctx.irPara));
   else if (pg.tipo === 'aco') corpo.push(...paginaAco(ctx.cfg));
   else if (pg.tipo === 'longarina' && pg.perfilId) {
@@ -518,6 +564,8 @@ function conteudoPagina(pg: PaginaBanco, i: number, total: number, ctx: { cfg: R
 
 export interface ApiBancoProdutos {
   atual: () => RackConfig;
+  /** Imagem 3D de uma classe em destaque na estrutura do produto (sem 3D: undefined) */
+  imagem3d?: (cfg: RackConfig, classe: ClassePeca, produto: Produto) => string | undefined;
 }
 
 export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, inicio?: string): void {
@@ -548,7 +596,9 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
   const btnProx = h('button', { type: 'button', class: 'bp-virar', 'aria-label': 'Próxima página', title: 'Próxima página (→)', onclick: () => ir(atual + 1) }, '›');
 
   const irPara = (id: string) => ir(paginas.findIndex((p) => p.id === id));
-  const ctx = { cfg, espessuras, cache, paginas, irPara, redesenhar: () => desenhar(false) };
+  const imagens = new Map<string, string | null>();
+  const imagem3d = api.imagem3d ? (classe: ClassePeca, produto: Produto) => api.imagem3d!(cfg, classe, produto) : undefined;
+  const ctx: CtxPagina = { cfg, espessuras, cache, paginas, irPara, redesenhar: () => desenhar(false), imagem3d, imagens };
 
   function desenharSumario(): void {
     sumario.replaceChildren(
@@ -587,6 +637,12 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
   }
 
   const imprimir = () => {
+    // as imagens 3D de todas as páginas antes de imprimir
+    if (imagem3d)
+      for (const p of paginas) {
+        const a = alvo3d(p, cfg);
+        if (a && !imagens.has(a.chave)) imagens.set(a.chave, imagem3d(a.classe, a.produto) ?? null);
+      }
     document.querySelectorAll('body > .rc-relatorio').forEach((x) => x.remove());
     const doc = h('div', { class: 'rc-relatorio bp-livro-impresso' }, ...paginas.map((p, i) => conteudoPagina(p, i, paginas.length, { ...ctx, irPara: () => undefined, redesenhar: () => undefined })));
     document.body.append(doc);

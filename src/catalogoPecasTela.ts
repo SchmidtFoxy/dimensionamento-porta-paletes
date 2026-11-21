@@ -105,9 +105,9 @@ export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { qua
   );
 }
 
-export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas): void {
+export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas, inicio?: Produto | 'todas'): void {
   const cfg = api.atual();
-  let produto: Produto | 'todas' = cfg.produto;
+  let produto: Produto | 'todas' = inicio ?? cfg.produto;
   let busca = '';
   const corpo = h('div', { class: 'rc-pecas-corpo' });
   const chips = h('div', { class: 'rc-inicio-prod-lista', role: 'tablist' });

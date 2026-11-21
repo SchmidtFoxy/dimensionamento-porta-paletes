@@ -377,3 +377,9 @@ e mezanino (estruturas diferentes).
   direto na página da peça.
 - v0.40.3: banco de produtos marca (●) no sumário os perfis de coluna e longarina que o projeto aberto usa; a
   página deles diz "Em uso" com as chapas e já abre na chapa do projeto.
+- v0.41.0: Central de aprendizado (botão "🎓 Aprender" no topo e Projeto → Central de aprendizado): trilha para
+  quem está chegando (progresso salvo no navegador), os 6 produtos com imagem 3D, peças e detalhes técnicos
+  (banco de produtos, catálogo, catálogo completo, planilha, atalhos para cada capítulo do banco), montagem e
+  manuais do projeto aberto, glossário com busca pelos outros nomes (abre a página no banco) e segurança.
+  Todas as opções seguem nos menus. Banco de produtos com imagem 3D em cada página (a peça em destaque na
+  estrutura), também no livro impresso.

@@ -17,7 +17,7 @@ export interface ImagensProduto {
   etapas: EtapaImagem[];
 }
 
-const SEGURANCA = [
+export const SEGURANCA = [
   'Nunca suba na estrutura: use plataforma ou PTA. Acima de 2 m, cinto preso em ponto seguro (NR-35).',
   'Respeite a carga da placa de capacidade de cada nível; na dúvida, pergunte.',
   'Batida de empilhadeira em coluna ou longarina: avise na hora. Peça danificada se troca, não se desempena.',
