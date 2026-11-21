@@ -1399,3 +1399,45 @@ td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f2
 .rc-vidro.tema-claro .rc-menu-itens { background: rgba(255, 255, 255, 0.9); box-shadow: 0 16px 44px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
 .rc-vidro .rc-menu-mod { background: rgba(28, 33, 44, 0.84); }
 .rc-vidro.tema-claro .rc-menu-mod { background: rgba(255, 255, 255, 0.84); }
+
+/* ---------- tela de início mais gráfica (v0.42.0) */
+.ri-grafico.rc-dialogo-medio { width: min(980px, 96vw); }
+.ri-hero { padding: 18px 20px !important; background: linear-gradient(120deg, rgba(242,106,27,.22), rgba(59,130,246,.16) 55%, rgba(16,185,129,.14)); border-bottom: 1px solid var(--borda); }
+.ri-hero h2 { margin: 0; font-size: 22px; }
+.ri-hero p { margin: 4px 0 0; color: var(--texto-2); font-size: 13px; }
+.ri-grafico h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 4px 0 8px; }
+.ri-num { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--destaque); color: #fff; font-size: 12.5px; font-weight: 700; }
+.ri-prods { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.ri-prod { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px 9px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--cartao); color: var(--texto); font: inherit; cursor: pointer; transition: transform .12s, border-color .12s; }
+.ri-prod:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--destaque); }
+.ri-prod.ativo { border-color: var(--destaque); background: color-mix(in srgb, var(--destaque) 14%, var(--cartao)); }
+.ri-prod:disabled { opacity: .5; cursor: default; }
+.ri-prod b { font-size: 12.5px; text-align: center; line-height: 1.2; }
+.ri-prod small { color: var(--texto-2); font-size: 11px; }
+.ri-prod-tag { position: absolute; top: 6px; right: 6px; padding: 0 7px; border-radius: 999px; background: var(--destaque); color: #fff !important; font-weight: 600; }
+.ri-prod-ico { width: 100%; max-width: 110px; }
+.ri-prod-ico svg { display: block; width: 100%; height: auto; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ri-prod-ico .ri-col { stroke: #3b6fd6; stroke-width: 2.4; }
+.ri-prod-ico .ri-long { stroke: #f26a1b; stroke-width: 2.2; }
+.ri-prod-ico .ri-grosso { stroke-width: 3.6; }
+.ri-prod-ico .ri-fraco { opacity: .55; }
+.ri-prod-ico .ri-cx { fill: #d9a35f; stroke: #9a6a2f; stroke-width: 1; }
+.ri-prod-ico .ri-rolo { fill: var(--texto-2); stroke: none; }
+.ri-prod-ico .ri-seta { stroke: #10b981; stroke-width: 2; }
+.ri-grafico .rc-inicio-fluxo { position: relative; overflow: hidden; padding: 14px 14px 14px 16px; border-left: 4px solid var(--cor-fluxo, var(--destaque)); transition: transform .12s, box-shadow .12s; }
+.ri-grafico .rc-inicio-fluxo:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(0,0,0,.18); border-color: var(--cor-fluxo); }
+.ri-grafico .rc-inicio-fluxo i { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: color-mix(in srgb, var(--cor-fluxo, #888) 22%, transparent); font-size: 22px; }
+.ri-grafico .rc-inicio-fluxo b { font-size: 14.5px; }
+.ri-aprender { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; align-items: center; padding: 16px; border-radius: 14px; background: linear-gradient(135deg, rgba(168,85,247,.18), rgba(59,130,246,.14)); border: 1px solid var(--borda); }
+.ri-aprender h3 { margin: 0 0 4px; }
+.ri-aprender p { margin: 0 0 10px; color: var(--texto-2); font-size: 13px; line-height: 1.45; }
+.ri-aprender-atalhos { display: grid; gap: 6px; }
+.ri-atalho { display: grid; grid-template-columns: 32px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+.ri-atalho:hover { border-color: var(--destaque); }
+.ri-atalho i { grid-row: span 2; font-style: normal; font-size: 22px; text-align: center; }
+.ri-atalho b { font-size: 13px; }
+.ri-atalho small { color: var(--texto-2); font-size: 11.5px; }
+.ri-grafico .rc-inicio-salvos { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.ri-grafico .rc-inicio-salvos button { flex-wrap: wrap; background: var(--cartao); border-radius: 12px; }
+.ri-grafico .rc-inicio-salvos button > span:last-child { width: 100%; text-align: right; font-size: 11px; }
+@media (max-width: 640px) { .ri-aprender { grid-template-columns: 1fr; } .ri-prods { grid-template-columns: repeat(3, 1fr); } }

@@ -391,3 +391,6 @@ e mezanino (estruturas diferentes).
   desfoque não pega o fundo da página) e o menu do módulo um pouco mais opaco; a lista abre alinhada à esquerda
   quando o topo quebra em duas linhas (antes saía da tela). "Só eles" de um tipo no 3D mostra só as placas das
   ruas junto dos módulos que aparecem, em cima deles.
+- v0.42.0: tela de início mais gráfica: faixa de abertura com o projeto aberto, passos numerados, produtos em
+  cartões com desenho de cada estrutura, fluxos com ícone e cor próprios, e o bloco "🎓 Aprender sobre os
+  produtos" (Central de aprendizado e atalhos para banco de produtos, catálogo de peças e manual didático).

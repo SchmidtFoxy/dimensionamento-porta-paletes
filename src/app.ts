@@ -1653,6 +1653,12 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       importar,
       comparar: solucoes,
       aoFechar,
+      aprender: {
+        central: () => central(),
+        banco: () => bancoProdutos(),
+        catalogo: () => catalogoPecas(),
+        manual: () => manualPecas([cfg.produto]),
+      },
     });
   }
 
