@@ -5,6 +5,26 @@ dinâmico, push back, autoportante e mezanino — com assistente por etapas (câ
 frontal, lateral e planta baixa, pré-dimensionamento, quantitativos, comparação de soluções para um
 espaço, modelo BIM (IFC 4), montagem em 3D etapa por etapa, manuais (montagem e técnico, PDF e
 Word), proposta comercial e os documentos de projeto (checklist, ficha Excel, DXF, listas em CSV).
+Para treinamento, tem a Central de aprendizado (produtos, banco de produtos, catálogo de peças,
+manuais didáticos, glossário e segurança).
+
+## Aprender e consultar
+
+- **Central de aprendizado** (botão **Aprender** no topo, ou na tela de início) — trilha para quem está
+  chegando, os seis produtos com imagem 3D, atalhos para o banco de produtos, o catálogo e os manuais,
+  glossário dos outros nomes das peças (montante, garra, parabolt…) e regras de segurança.
+- **Banco de produtos** (Projeto → Banco de produtos) — livro com uma página por perfil de coluna e de
+  longarina e uma por peça: desenhos cotados (seção e vistas), três vistas 3D (a peça sozinha, na sequência
+  da montagem e no produto inteiro), peso e capacidade calculados passo a passo, tabela de todas as chapas
+  e a ficha didática. Busca, sumário, perfis do projeto marcados e impressão do livro inteiro.
+- **Catálogo de peças** (Projeto → Catálogo de peças) — as peças de cada produto com as mesmas três vistas
+  3D, onde vão, quanto o projeto aberto usa, busca pelos outros nomes e planilha CSV do banco de peças.
+- **Tipos de módulo** (aba Módulos e Mostrar → Tipos lado a lado) — cada tipo (A01, B01…) desenhado,
+  com Destacar, Só eles e Levar até eles na vista 3D, selecionar todos e trocar um módulo de tipo.
+
+O modo rápido aceita **Eu monto os blocos** (passo 3): a estrutura fica com os blocos definidos à mão
+(simples ou duplo, módulos, corredor), sem ser refeita pelo galpão do passo 1. O calculador de módulos
+(medidas em metros, planta em imagem ou DXF, obstáculos) abre tanto no modo rápido quanto no completo.
 
 ## Usar
 
@@ -78,6 +98,10 @@ com extensão (`./calculo.ts`), só exportações nomeadas, sem import dinâmico
 | `src/solucoes.ts`, `src/solucoesTela.ts` | Comparar soluções para um espaço (posições, acesso, aço, prazo) |
 | `src/manualMontagem.ts`, `src/manualTecnico.ts`, `src/manualTecnicoWord.ts` | Manuais (imprimir/PDF e Word), com imagens 3D por etapa, peças por etapa e cronograma |
 | `src/tiposModulo.ts`, `src/revisoes.ts`, `src/inicio.ts`, `src/dxfDeSvg.ts` | Tipos de módulo (A01…), revisões do projeto, tela de início e DXF dos desenhos |
+| `src/trocaTipo.ts` | Trocar o tipo de módulos (o B01 vira A03), copiando tipo, vão, altura, acessórios e pisos (sem DOM) |
+| `src/bancoPecas.ts`, `src/catalogoPecasTela.ts`, `src/manualPecas.ts` | Fichas didáticas das peças, catálogo de peças (três vistas 3D) e manual didático por produto |
+| `src/bancoProdutos.ts`, `src/bancoProdutosTela.ts` | Banco de produtos: páginas, contas de peso e capacidade passo a passo (sem DOM) e o livro com desenhos SVG |
+| `src/centralTela.ts`, `src/icones.ts` | Central de aprendizado e os ícones de traço (SVG próprios) |
 | `src/app.ts` | `mount()` — ponto de entrada, independente de framework |
 | `testes/` | Testes automatizados (node:test) |
 | `ferramentas/` | Empacotador, servidor local e geradores do modelo Word do checklist e dos ícones |
