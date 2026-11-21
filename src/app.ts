@@ -1860,7 +1860,19 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
 
   /** Banco de produtos (livro), com as imagens 3D das peças em destaque */
   function bancoProdutos(inicio?: string): void {
-    abrirBancoProdutos(app, { atual: getConfig, imagem3d: (c, classe, p) => cena?.capturarPecas(comProduto(c, p), [classe], 960, 520, ordemPecas(p)).get(classe) }, inicio);
+    abrirBancoProdutos(
+      app,
+      {
+        atual: getConfig,
+        imagem3d: (c, classe, p) => {
+          if (!cena) return undefined;
+          const extras = new Map<typeof classe, VistasExtras>();
+          const seq = cena.capturarPecas(comProduto(c, p), [classe], 960, 520, ordemPecas(p), extras);
+          return { sequencia: seq.get(classe), ...extras.get(classe) };
+        },
+      },
+      inicio,
+    );
   }
 
   function catalogoPecas(inicio?: RackConfig['produto'] | 'todas'): void {

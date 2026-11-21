@@ -88,7 +88,7 @@ export function bancoPecasCsv(cfg: RackConfig): string {
 
 /** Cartão de uma peça (tela e manual); `irPara` deixa clicar no produto da lista "Usada em" */
 /** Imagem da peça com as abas Peça · Na montagem · No produto */
-function galeria(f: FichaPeca, v: VistasPeca): HTMLElement {
+export function galeria(f: FichaPeca, v: VistasPeca, inicio: keyof VistasPeca = 'isolada'): HTMLElement {
   const abas: [keyof VistasPeca, string, string][] = (
     [
       ['isolada', 'Peça', 'A peça sozinha'],
@@ -96,14 +96,15 @@ function galeria(f: FichaPeca, v: VistasPeca): HTMLElement {
       ['produto', 'No produto', 'O produto inteiro, com um anel onde ela fica'],
     ] as [keyof VistasPeca, string, string][]
   ).filter(([k]) => v[k]);
-  const img = h('img', { class: 'rc-peca-img', src: v[abas[0][0]]!, alt: `${f.nome}: ${abas[0][2].toLowerCase()}` }) as HTMLImageElement;
+  const i0 = Math.max(0, abas.findIndex(([k]) => k === inicio));
+  const img = h('img', { class: 'rc-peca-img', src: v[abas[i0][0]]!, alt: `${f.nome}: ${abas[i0][2].toLowerCase()}` }) as HTMLImageElement;
   const botoes = abas.map(([k, nome, dica], i) =>
     h(
       'button',
       {
         type: 'button',
-        class: `rc-peca-aba${i === 0 ? ' ativo' : ''}`,
-        'aria-pressed': String(i === 0),
+        class: `rc-peca-aba${i === i0 ? ' ativo' : ''}`,
+        'aria-pressed': String(i === i0),
         title: dica,
         onclick: (ev: Event) => {
           img.src = v[k]!;

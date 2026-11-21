@@ -402,3 +402,5 @@ e mezanino (estruturas diferentes).
   somando na ordem do catálogo; e o produto inteiro com um anel marcando onde ela fica. Manual didático e banco
   de produtos usam a imagem em sequência. "Usada em" virou chips e o link do banco virou botão com ícone; as
   imagens da tela de início ficaram mais afastadas.
+- v0.42.3: banco de produtos com as mesmas três vistas 3D do catálogo (Peça · Na montagem · No produto), abrindo
+  na sequência da montagem; no livro impresso sai a vista da sequência.

@@ -25,7 +25,7 @@ import { CONSTANTES_CALCULO, resistenciaColuna, verificarLongarina } from './cal
 import { ACOS, aco, perfilColuna, perfilLongarina, type PerfilColuna, type PerfilLongarina } from './catalogo.ts';
 import type { Produto, RackConfig } from './modelo.ts';
 import { h } from './painel.ts';
-import { semAcento } from './catalogoPecasTela.ts';
+import { galeria, semAcento, type VistasPeca } from './catalogoPecasTela.ts';
 
 // ---------------------------------------------------------------- desenho técnico (SVG)
 
@@ -498,9 +498,9 @@ interface CtxPagina {
   irPara: (id: string) => void;
   redesenhar: () => void;
   /** Imagem 3D da classe em destaque na estrutura do produto (vazio sem 3D) */
-  imagem3d?: (classe: ClassePeca, produto: Produto) => string | undefined;
+  imagem3d?: (classe: ClassePeca, produto: Produto) => VistasPeca | undefined;
   /** Imagens já geradas (chave produto:classe; null = não saiu) */
-  imagens: Map<string, string | null>;
+  imagens: Map<string, VistasPeca | null>;
 }
 
 /** Classe e produto da imagem 3D da página (o produto do projeto, se a peça é dele) */
@@ -515,10 +515,10 @@ export function alvo3d(pg: PaginaBanco, cfg: RackConfig): { classe: ClassePeca; 
 function bloco3d(pg: PaginaBanco, ctx: CtxPagina): HTMLElement | null {
   const a = alvo3d(pg, ctx.cfg);
   if (!a || !ctx.imagem3d) return null;
-  const legenda = h('figcaption', {}, `Na estrutura: ${pg.ficha!.nome.toLowerCase()} em destaque (rosa), no projeto aberto como ${PRODUTO_DIDATICO[a.produto].nome}${pg.tipo === 'coluna' || pg.tipo === 'longarina' ? ' (o perfil do desenho pode ser outro)' : ''}`);
+  const legenda = h('figcaption', {}, `Em 3D, no projeto aberto como ${PRODUTO_DIDATICO[a.produto].nome}: a peça sozinha, na sequência da montagem (as peças que vêm antes) e no produto inteiro${pg.tipo === 'coluna' || pg.tipo === 'longarina' ? '. O perfil do 3D é o do projeto; o dos desenhos é o desta página' : ''}.`);
   const fig = h('figure', { class: 'bp-fig bp-fig3d' });
-  const pintar = (src: string | null | undefined) => {
-    if (src) fig.replaceChildren(h('img', { src, alt: `${pg.ficha!.nome} em destaque na estrutura 3D` }), legenda);
+  const pintar = (v: VistasPeca | null | undefined) => {
+    if (v && (v.isolada || v.sequencia || v.produto)) fig.replaceChildren(galeria(pg.ficha!, v, 'sequencia'), legenda);
     else fig.remove();
   };
   if (ctx.imagens.has(a.chave)) pintar(ctx.imagens.get(a.chave));
@@ -565,7 +565,7 @@ function conteudoPagina(pg: PaginaBanco, i: number, total: number, ctx: CtxPagin
 export interface ApiBancoProdutos {
   atual: () => RackConfig;
   /** Imagem 3D de uma classe em destaque na estrutura do produto (sem 3D: undefined) */
-  imagem3d?: (cfg: RackConfig, classe: ClassePeca, produto: Produto) => string | undefined;
+  imagem3d?: (cfg: RackConfig, classe: ClassePeca, produto: Produto) => VistasPeca | undefined;
 }
 
 export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, inicio?: string): void {
@@ -596,7 +596,7 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
   const btnProx = h('button', { type: 'button', class: 'bp-virar', 'aria-label': 'Próxima página', title: 'Próxima página (→)', onclick: () => ir(atual + 1) }, '›');
 
   const irPara = (id: string) => ir(paginas.findIndex((p) => p.id === id));
-  const imagens = new Map<string, string | null>();
+  const imagens = new Map<string, VistasPeca | null>();
   const imagem3d = api.imagem3d ? (classe: ClassePeca, produto: Produto) => api.imagem3d!(cfg, classe, produto) : undefined;
   const ctx: CtxPagina = { cfg, espessuras, cache, paginas, irPara, redesenhar: () => desenhar(false), imagem3d, imagens };
 

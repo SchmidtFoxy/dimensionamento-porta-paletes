@@ -1476,3 +1476,8 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
 .rc-peca-aba { flex: 1; padding: 4px 6px; border-radius: 7px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto-2); font: inherit; font-size: 11.5px; cursor: pointer; white-space: nowrap; }
 .rc-peca-aba:hover { color: var(--texto); }
 .rc-peca-aba.ativo { border-color: var(--destaque); color: var(--texto); background: color-mix(in srgb, var(--destaque) 14%, var(--fundo)); font-weight: 600; }
+/* ---------- banco de produtos: três vistas 3D (v0.42.3) */
+.bp-fig3d .rc-peca-galeria img { display: block; width: 100%; height: auto; max-height: 380px; object-fit: contain; border-radius: 6px; }
+.bp-fig3d .rc-peca-aba { background: #fff; color: #555; border-color: #d8d4c8; }
+.bp-fig3d .rc-peca-aba.ativo { color: #1d2330; border-color: #c2185b; background: #fde4ef; }
+@media print { .bp-livro-impresso .rc-peca-abas { display: none; } }
