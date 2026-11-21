@@ -1478,6 +1478,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         { alvo: () => app.querySelector('details.rc-menu'), titulo: 'Documentos', texto: 'Relatório, proposta comercial (PDF ou Word), manual técnico e os desenhos para CAD.' },
         { alvo: () => elStatus.querySelector('.rc-chip'), titulo: 'Situação da estrutura', texto: 'Mostra se o pré-dimensionamento atende. Toque para ver os avisos no resumo.' },
         { alvo: () => btnInicio, titulo: 'Trocar de produto', texto: 'No Início você escolhe outro produto, abre um projeto salvo ou começa um novo.' },
+      { alvo: () => btnAprender, titulo: 'Aprender', texto: 'Produtos, peças com desenhos e capacidade, manuais, glossário e um teste rápido, num lugar só.' },
       ];
       encerrarTour = iniciarTour(passosProduto, () => (encerrarTour = null), app);
       return;
@@ -1569,6 +1570,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       { alvo: () => btnLetras, titulo: 'Letras grandes', texto: 'Aumenta textos e botões de toda a interface. Bom para ler de longe ou sem óculos.' },
       { alvo: () => app.querySelector('details.rc-menu'), titulo: 'Documentos', texto: 'Proposta comercial (PDF ou Word), checklist, relatório, manual de montagem, etiquetas de endereço e a planta para CAD.' },
       { alvo: () => elStatus.querySelector('.rc-chip'), titulo: 'Situação da estrutura', texto: 'Mostra se a estrutura atende as cargas. Toque para ver o resumo e os avisos.' },
+      { alvo: () => btnAprender, titulo: 'Aprender', texto: 'A central de aprendizado: os produtos, o banco de produtos com desenhos, peso e capacidade de cada peça, o catálogo, os manuais, o glossário e um teste rápido. Bom para quem está chegando.' },
       {
         alvo: () => btnAjuda,
         titulo: 'Pronto!',
