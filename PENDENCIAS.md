@@ -414,3 +414,5 @@ e mezanino (estruturas diferentes).
 - v0.43.2: modo rápido com blocos à mão avisa (no passo 3 e no resumo final) quando os blocos não cabem no
   galpão do passo 1 com corredores, docas e picking, dizendo para quanto a planta ampliou o galpão.
 - v0.43.3: modo rápido com o palete "Outro" (frente e fundo) em metros, como o resto do modo rápido.
+- v0.43.4: modo rápido, "Eu monto os blocos": planta atualizada na hora logo abaixo dos blocos (com ou sem o
+  galpão) e cada bloco em linhas (nome e −, simples/duplo, módulos), legível no painel estreito.

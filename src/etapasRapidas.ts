@@ -414,7 +414,7 @@ function secaoBlocos(ctx: Ctx): HTMLElement {
       segmentado(
         [
           ['simples', 'Simples'],
-          ['dupla', 'Duplo (costas com costas)'],
+          ['dupla', 'Duplo'],
         ],
         b.tipo,
         (v) => mudar((c) => (c.layout.blocos[i].tipo = v)),
@@ -442,6 +442,7 @@ function secaoBlocos(ctx: Ctx): HTMLElement {
       ctx.abrirCalculadorRapido && h('button', { type: 'button', class: 'rc-btn', title: 'Calcula os blocos que cabem numa área (medidas em metros, planta do cliente e obstáculos)', onclick: () => ctx.abrirCalculadorRapido!() }, 'Calcular pela área (calculador de módulos)…'),
     ),
     h('p', { class: 'rc-nota' }, `${q.posicoesPalete.toLocaleString('pt-BR')} posições-palete · ${q.fileiras} fileira(s) · ${q.modulosTotal} módulos. Corredor de ${metros(cfg.layout.corredor)} m entre os blocos.`),
+    comSvg('rc-planta-viva', svgPlantaGalpao(cfg)),
     cfg.cenario.galpao && cenario(cfg).ampliado ? h('p', { class: 'rc-aviso-txt rc-aviso-galpao' }, '⚠ ' + avisoGalpaoPequeno(cfg)) : null,
     h('p', { class: 'rc-dica-txt' }, 'Nesta opção a estrutura fica como você montar: o galpão do passo 1 só aparece em volta, sem refazer os blocos.'),
   );

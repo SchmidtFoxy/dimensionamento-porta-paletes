@@ -1482,7 +1482,10 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
 .bp-fig3d .rc-peca-aba.ativo { color: #1d2330; border-color: #c2185b; background: #fde4ef; }
 @media print { .bp-livro-impresso .rc-peca-abas { display: none; } }
 /* ---------- modo rápido: blocos montados à mão (v0.43.0) */
-.rc-bloco-rapido { display: grid; grid-template-columns: auto 1fr 150px auto; gap: 10px; align-items: center; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); }
+.rc-bloco-rapido { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; border: 1px solid var(--borda); background: var(--cartao); }
+.rc-bloco-rapido > b { grid-column: 1; grid-row: 1; }
+.rc-bloco-rapido > .rc-icone { grid-column: 2; grid-row: 1; }
+.rc-bloco-rapido > .rc-seg, .rc-bloco-rapido > .rc-campo { grid-column: 1 / -1; }
 .rc-bloco-rapido .rc-seg { margin: 0; }
 .rc-bloco-rapido .rc-campo { margin: 0; }
 @media (max-width: 560px) { .rc-bloco-rapido { grid-template-columns: 1fr auto; } .rc-bloco-rapido .rc-seg { grid-column: 1 / -1; } }
