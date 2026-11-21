@@ -11,6 +11,8 @@ const G = 9.80665; // m/s²
 const E = 200000; // MPa
 const DENSIDADE_ACO = 7.85e-6; // kg/mm³
 const GAMA_F = 1.4; // majoração das cargas
+/** Constantes do pré-cálculo (para as explicações do banco de produtos) */
+export const CONSTANTES_CALCULO = { g: G, e: E, densidade: DENSIDADE_ACO, gamaF: GAMA_F } as const;
 export const ALTURA_PALETE = 144; // mm
 export const FOLGA_VERTICAL_MIN = 75; // mm entre topo da carga e longarina de cima
 export const FOLGA_LATERAL_MIN = 75; // mm entre paletes / palete e coluna
@@ -259,8 +261,8 @@ export function verificarPlano(cfg: RackConfig, p: Plano): ResultadoLongarina {
   );
 }
 
-const areaLongarina = (pl: PerfilLongarina, t: number) => pl.props?.[String(t)]?.area ?? 2 * t * (pl.h + pl.b - 2 * t);
-const areaColuna = (pc: Pick<PerfilColuna, 'b' | 'd' | 'props'>, t: number) => pc.props?.[String(t)]?.area ?? t * (pc.b + 2 * pc.d);
+export const areaLongarina = (pl: PerfilLongarina, t: number) => pl.props?.[String(t)]?.area ?? 2 * t * (pl.h + pl.b - 2 * t);
+export const areaColuna = (pc: Pick<PerfilColuna, 'b' | 'd' | 'props'>, t: number) => pc.props?.[String(t)]?.area ?? t * (pc.b + 2 * pc.d);
 
 /** Peso por metro (kg/m) de uma longarina e de uma coluna, pela área de chapa. */
 export const pesoLongarinaM = (pl: PerfilLongarina, t: number): number => areaLongarina(pl, t) * DENSIDADE_ACO * 1000;
@@ -294,32 +296,53 @@ export interface ResultadoColuna {
   ok: boolean;
 }
 
+/** Seção e resistência de uma coluna (por coluna) para um trecho livre e um passo de travamento. */
+export interface ResistenciaColuna {
+  /** Área bruta e efetiva (mm²) */
+  area: number;
+  areaEfetiva: number;
+  /** Inércias (mm⁴) */
+  ix: number;
+  iy: number;
+  /** Esbeltez reduzida, fator de redução e resistência de cálculo (N) */
+  lambda0: number;
+  chi: number;
+  nRd: number;
+  /** Capacidade estimada por coluna (kg) */
+  capacidadeKg: number;
+}
+
+export function resistenciaColuna(pc: Pick<PerfilColuna, 'b' | 'd' | 'props'>, t: number, fy: number, trechoLivre: number, passoTravamento: number): ResistenciaColuna {
+  const { b, d } = pc;
+  // Propriedades do catálogo, quando informadas; senão, seção C de parede fina.
+  // 0,85 considera de forma aproximada a perfuração da coluna.
+  const real = pc.props?.[String(t)];
+  const area = areaColuna(pc, t);
+  const A = real?.areaEfetiva ?? 0.85 * area;
+  const xc = d ** 2 / (b + 2 * d);
+  const Ix = real?.ix ?? (t * b ** 3) / 12 + 2 * d * t * (b / 2) ** 2;
+  const Iy = real?.iy ?? 2 * ((t * d ** 3) / 12 + d * t * (d / 2 - xc) ** 2) + b * t * xc ** 2;
+  const Kx = 1.2; // direção do corredor (sem contraventamento)
+  const Nex = (Math.PI ** 2 * E * Ix) / (Kx * trechoLivre) ** 2;
+  const Ney = (Math.PI ** 2 * E * Iy) / passoTravamento ** 2;
+  const Ne = Math.min(Nex, Ney);
+  const lambda0 = Math.sqrt((A * fy) / Ne);
+  const chi = lambda0 <= 1.5 ? 0.658 ** (lambda0 ** 2) : 0.877 / lambda0 ** 2;
+  const nRd = (chi * A * fy) / 1.2; // N
+  return { area, areaEfetiva: A, ix: Ix, iy: Iy, lambda0, chi, nRd, capacidadeKg: Math.floor(nRd / GAMA_F / G / 10) * 10 };
+}
+
 export function verificarColuna(cfg: RackConfig): ResultadoColuna {
   const pc = perfilColuna(cfg.coluna.perfilId);
   const t = cfg.coluna.espessura;
   const fy = aco(cfg.coluna.acoId).fy;
-  const { b, d } = pc;
-
-  // Propriedades do catálogo, quando informadas; senão, seção C de parede fina.
-  // 0,85 considera de forma aproximada a perfuração da coluna.
-  const real = pc.props?.[String(t)];
-  const A = real?.areaEfetiva ?? 0.85 * areaColuna(pc, t);
-  const xc = d ** 2 / (b + 2 * d);
-  const Ix = real?.ix ?? (t * b ** 3) / 12 + 2 * d * t * (b / 2) ** 2;
-  const Iy = real?.iy ?? 2 * ((t * d ** 3) / 12 + d * t * (d / 2 - xc) ** 2) + b * t * xc ** 2;
 
   const cotas = [0, ...cfg.planos.map((p) => p.altura)];
   let trechoLivre = 0;
   for (let i = 1; i < cotas.length; i++) trechoLivre = Math.max(trechoLivre, cotas[i] - cotas[i - 1]);
   trechoLivre = Math.max(trechoLivre, 300);
 
-  const Kx = 1.2; // direção do corredor (sem contraventamento)
-  const Nex = (Math.PI ** 2 * E * Ix) / (Kx * trechoLivre) ** 2;
-  const Ney = (Math.PI ** 2 * E * Iy) / cfg.coluna.passoTravamento ** 2;
-  const Ne = Math.min(Nex, Ney);
-  const lambda0 = Math.sqrt((A * fy) / Ne);
-  const chi = lambda0 <= 1.5 ? 0.658 ** (lambda0 ** 2) : 0.877 / lambda0 ** 2;
-  const NRd = (chi * A * fy) / 1.2; // N
+  const NRd = resistenciaColuna(pc, t, fy, trechoLivre, cfg.coluna.passoTravamento).nRd;
 
   const cargaKg = cfg.planos.reduce((s, p) => s + p.carga, 0) / 2;
   const NSd = GAMA_F * cargaKg * G;

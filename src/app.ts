@@ -36,6 +36,7 @@ import { docxDeDocumento, gerarManualTecnicoDocx } from './manualTecnicoWord.ts'
 import { abrirRevisoes, salvarRevisao } from './revisoes.ts';
 import { abrirSolucoes } from './solucoesTela.ts';
 import { abrirCatalogoPecas, comProduto } from './catalogoPecasTela.ts';
+import { abrirBancoProdutos } from './bancoProdutosTela.ts';
 import { fichasDoProduto } from './bancoPecas.ts';
 import { type ImagensProduto, imprimirManualPecas, montarManualPecas } from './manualPecas.ts';
 import { ETAPAS_DRIVEIN } from './etapasDriveIn.ts';
@@ -601,6 +602,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         ['Salvar projeto (Ctrl+S)', () => salvarNaLista()],
         ['Revisões do projeto…', revisoes],
         ['Comparar soluções para um espaço…', solucoes],
+        ['Banco de produtos (livro das peças)…', () => abrirBancoProdutos(app, { atual: getConfig })],
         ['Catálogo de peças…', catalogoPecas],
         ['Atalhos de teclado', () => abrirAtalhos()],
         ['Zerar estrutura', zerarEstrutura],

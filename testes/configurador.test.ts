@@ -11,6 +11,7 @@ import { dadosChecklist, gerarChecklist, gerarDimensionamento, linhasDimensionam
 import { codificarProjeto, decodificarProjeto, projetoDoEndereco } from '../src/link.ts';
 import { ajustarModulo, pisoDaPosicao, trocarPiso, cargaDaPosicao, configPadrao, definirTipoModulo, normalizar, trocarCarga, type RackConfig } from '../src/modelo.ts';
 import { alvosEspalhar, copiarTipoPara } from '../src/menuModulo.ts';
+import { amostraDaClasse, capituloDaFicha, paginasBanco, passosCapacidadeColuna, passosCapacidadeLongarina, passosPesoColuna, passosPesoLongarina } from '../src/bancoProdutos.ts';
 import { compararProjetos, excluirProjeto, guardarProjeto, listarProjetos } from '../src/projetos.ts';
 import { aplicarModeloGalpao, cenario } from '../src/cenario.ts';
 import { pecasCarga, pecasPalete, sorteio, tipoDaPosicao } from '../src/cargas.ts';
@@ -2049,5 +2050,29 @@ describe('espalhar o tipo de um módulo para outros', () => {
     // um normal leva o normal (desfaz os túneis)
     expect(copiarTipoPara(c, { bloco: 0, mod: 0 }, [{ bloco: 1, mod: 1 }])).toBe(1);
     expect(c.layout.blocos[1].especiais.length).toBe(0);
+  });
+});
+
+describe('banco de produtos', () => {
+  it('uma página por perfil e por peça, com capítulos e ids únicos', () => {
+    const ps = paginasBanco();
+    expect(new Set(ps.map((p) => p.id)).size).toBe(ps.length);
+    expect(ps.filter((p) => p.tipo === 'coluna').length > 0 && ps.filter((p) => p.tipo === 'longarina').length > 0).toBe(true);
+    // toda peça do banco (menos coluna e longarina, que têm páginas por perfil) tem página
+    for (const f of BANCO_PECAS) if (f.classe !== 'coluna' && f.classe !== 'longarina') expect(ps.some((p) => p.ficha === f)).toBe(true);
+    expect(capituloDaFicha(BANCO_PECAS.find((f) => f.nome === 'Chumbador')!)).toBe('Base e fixação');
+  });
+  it('contas iguais às do pré-cálculo', () => {
+    const c = configPadrao();
+    const pl = { id: 'X', nome: 'X', h: 100, b: 50, espessuras: [2] };
+    const p = passosPesoLongarina(pl, 2, 1000);
+    // A = 2·2·(100+50−4) = 584 mm² → 4,58 kg/m
+    expect(Math.round(p.kgm * 100)).toBe(458);
+    expect(passosCapacidadeLongarina(pl, 2, 280, 2300).capacidade > 0).toBe(true);
+    const pc = { id: 'Y', nome: 'Y', b: 100, d: 70, espessuras: [2] };
+    expect(Math.round(passosPesoColuna(pc, 2, 1000).kgm * 100)).toBe(377);
+    const cap = passosCapacidadeColuna(pc, 2, 280, 1500, 1000);
+    expect(cap.capacidade > 0 && cap.passos.length === 8).toBe(true);
+    expect(amostraDaClasse(c, 'sapata', ['portaPaletes'])?.peca.classe).toBe('sapata');
   });
 });

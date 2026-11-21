@@ -361,3 +361,9 @@ e mezanino (estruturas diferentes).
   tipo direto ou selecionar para editar junto (troca os links "Editar junto" e o "Repetir nos outros blocos").
   Túnel com opções: abrir até abaixo de um nível, o que fica e o que sai, passagem livre real, aviso sem
   longarinas e "proteção recomendada" (protetor + bandeja no primeiro nível por cima); também na seleção de vários.
+- v0.40.0: Banco de produtos (Projeto → "Banco de produtos (livro das peças)…"): livro com 42 páginas, vale
+  para qualquer produto. Sumário por capítulo, passa página com setas (tela e teclado) e animação. Colunas e
+  longarinas com uma página por perfil: desenhos cotados (seção, vistas frontal, lateral/conector, superior,
+  coluna na sapata), escolha da chapa, peso e capacidade passo a passo (as mesmas contas do pré-cálculo, agora
+  em resistenciaColuna) e tabela de todas as espessuras. Demais peças com seção e vistas da peça de exemplo,
+  medidas, peso e ficha didática; capítulo "Aço e cálculo". Imprime o livro inteiro (PDF).
