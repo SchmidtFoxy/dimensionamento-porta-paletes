@@ -2132,3 +2132,22 @@ describe('perfis do projeto no banco de produtos', () => {
     expect(usoDoPerfil(c, col)).toBe(null);
   });
 });
+
+describe('modo rápido com os blocos montados à mão', () => {
+  it('a montagem mantém um bloco só, mesmo com um galpão grande', () => {
+    const c = configPadrao();
+    c.galpao.comprimento = 60000;
+    c.galpao.largura = 40000;
+    c.cenario.galpao = true;
+    c.layout.blocos = [{ id: 'b1', tipo: 'simples', modulos: 3, especiais: [], corredorApos: null }];
+    c.rapido.objetivo = 'blocos';
+    const r = montarArmazem(c);
+    expect(c.layout.blocos.length).toBe(1);
+    expect(c.layout.blocos[0].modulos).toBe(3);
+    expect(r.posicoes > 0).toBe(true);
+    // sem a opção, o galpão refaz o arranjo
+    c.rapido.objetivo = 'encher';
+    montarArmazem(c);
+    expect(c.layout.blocos.length > 1).toBe(true);
+  });
+});

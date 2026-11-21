@@ -879,6 +879,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     gerarDimensionamento: docDimensionamento,
     imprimirRelatorio: relatorio,
     abrirCalculador: () => abrirCalculador(app, ctx),
+    abrirCalculadorRapido: () => abrirCalculador(app, ctx, (c) => (c.rapido.objetivo = 'blocos')),
     abrirMenuModulo,
     get conjuntoEdicao() {
       return conjuntoEdicao;
@@ -1691,6 +1692,8 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       planos: p.planos,
       conjuntos: [],
       palete: p.palete,
+      // o modo rápido passa a usar os blocos montados à mão (não refaz o arranjo pelo galpão)
+      rapido: { ...getConfig().rapido, objetivo: 'blocos' },
     });
     avisar('Estrutura zerada. Nome, cliente, checklist e cores foram mantidos. Desfazer (Ctrl+Z) traz a anterior de volta.');
   }

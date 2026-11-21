@@ -404,3 +404,8 @@ e mezanino (estruturas diferentes).
   imagens da tela de início ficaram mais afastadas.
 - v0.42.3: banco de produtos com as mesmas três vistas 3D do catálogo (Peça · Na montagem · No produto), abrindo
   na sequência da montagem; no livro impresso sai a vista da sequência.
+- v0.43.0: modo rápido com a opção "Eu monto os blocos" (passo 3): a pessoa define os blocos (simples/duplo,
+  módulos, + e −) e a montagem mantém esses blocos, sem refazer o arranjo pelo galpão do passo 1 (antes, ao
+  avançar, a última etapa sempre refazia pelo galpão). "Zerar estrutura" passa o rápido para essa opção. O
+  calculador de módulos abre pelo modo rápido (e, ao aplicar, passa a usar os blocos calculados) e mostra as
+  medidas em metros (área, recuo, corredor, sobras, cotas e escala da planta).

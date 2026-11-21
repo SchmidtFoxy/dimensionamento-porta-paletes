@@ -132,6 +132,11 @@ interface Planta {
 let planta: Planta | null = null;
 
 const nf = (v: number) => (Math.round(v * 10) / 10).toString();
+/** Medidas na tela em metros (o projeto guarda em milímetros) */
+const m = (mmV: number) => Math.round(mmV) / 1000;
+const mm = (mV: number) => Math.round(mV * 1000);
+const emM = ([a, b]: readonly [number, number]): [number, number] => [a / 1000, b / 1000];
+const txtM = (mmV: number) => (mmV / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
 
 /** Desenho das fileiras calculadas. (ox, oy) é o canto da área; k converte mm em unidades do desenho. */
 function desenhoLayout(cfg: RackConfig, res: ResultadoLayout, ox: number, oy: number, k: number): string {
@@ -159,7 +164,8 @@ function desenhoLayout(cfg: RackConfig, res: ResultadoLayout, ox: number, oy: nu
   return s;
 }
 
-export function abrirCalculador(raiz: HTMLElement, ctx: Ctx): void {
+/** `aoAplicar`: mudança extra no projeto junto com os blocos calculados (o modo rápido passa a usá-los) */
+export function abrirCalculador(raiz: HTMLElement, ctx: Ctx, aoAplicar?: (c: RackConfig) => void): void {
   type Modo = 'nada' | 'escala' | 'area' | 'obstaculo';
   let arrastoObs: { x0: number; y0: number; x1: number; y1: number } | null = null;
   let modo: Modo = 'nada';
@@ -227,10 +233,10 @@ export function abrirCalculador(raiz: HTMLElement, ctx: Ctx): void {
         h(
           'div',
           { class: 'rc-grade' },
-          campoNumero('Comprimento', g.comprimento, LIMITES.galpao, (v) => alterar((c) => (c.galpao.comprimento = v)), { un: 'mm', passo: 100 }),
-          campoNumero('Largura', g.largura, LIMITES.galpao, (v) => alterar((c) => (c.galpao.largura = v)), { un: 'mm', passo: 100 }),
-          campoNumero('Recuo das paredes', g.recuo, LIMITES.recuo, (v) => alterar((c) => (c.galpao.recuo = v)), { un: 'mm', passo: 50 }),
-          campoNumero('Corredor', cfg.layout.corredor, LIMITES.corredor, (v) => alterar((c) => (c.layout.corredor = v)), { un: 'mm', passo: 50 }),
+          campoNumero('Comprimento', m(g.comprimento), emM(LIMITES.galpao), (v) => alterar((c) => (c.galpao.comprimento = mm(v))), { un: 'm', passo: 0.1 }),
+          campoNumero('Largura', m(g.largura), emM(LIMITES.galpao), (v) => alterar((c) => (c.galpao.largura = mm(v))), { un: 'm', passo: 0.1 }),
+          campoNumero('Recuo das paredes', m(g.recuo), emM(LIMITES.recuo), (v) => alterar((c) => (c.galpao.recuo = mm(v))), { un: 'm', passo: 0.05 }),
+          campoNumero('Corredor', m(cfg.layout.corredor), emM(LIMITES.corredor), (v) => alterar((c) => (c.layout.corredor = mm(v))), { un: 'm', passo: 0.05 }),
         ),
       ),
       h(
@@ -247,7 +253,7 @@ export function abrirCalculador(raiz: HTMLElement, ctx: Ctx): void {
           (v) => alterar((c) => (c.galpao.orientacao = v), true),
         ),
         campoCheck('Fileiras simples encostadas nas paredes', g.simplesNasParedes, (v) => alterar((c) => (c.galpao.simplesNasParedes = v))),
-        h('p', { class: 'rc-dica-txt' }, `Usa do projeto: vão ${cfg.dimensoes.vao} mm, profundidade ${cfg.dimensoes.profundidade} mm, espaçador ${cfg.layout.espacador} mm.`),
+        h('p', { class: 'rc-dica-txt' }, `Usa do projeto: vão ${txtM(cfg.dimensoes.vao)} m, profundidade ${txtM(cfg.dimensoes.profundidade)} m, espaçador ${txtM(cfg.layout.espacador)} m.`),
       ),
       h('section', { class: 'rc-secao' }, h('h3', {}, 'Resultado'), elRes),
       h(
@@ -324,7 +330,7 @@ export function abrirCalculador(raiz: HTMLElement, ctx: Ctx): void {
     const res = calcularLayout(cfg);
     const niveis = cfg.planos.length + (cfg.palete.usarPiso ? 1 : 0);
     elRes.textContent = res
-      ? `${res.blocos.length} bloco(s) · ${res.fileiras} fileira(s) de ${res.modulosPorFileira} módulos = ${res.modulosTotal} módulos${res.modulosLivres ? ` (${res.modulosLivres} viram vão livre por obstáculo)` : ''} · ${(res.modulosTotal - res.modulosLivres) * niveis * cfg.palete.porNivel} posições-palete. Fileiras ao longo ${res.orientacao === 'comprimento' ? 'do comprimento' : 'da largura'}; sobram ${res.sobraFileira} mm no sentido das fileiras e ${res.sobraTransversal} mm no transversal.`
+      ? `${res.blocos.length} bloco(s) · ${res.fileiras} fileira(s) de ${res.modulosPorFileira} módulos = ${res.modulosTotal} módulos${res.modulosLivres ? ` (${res.modulosLivres} viram vão livre por obstáculo)` : ''} · ${(res.modulosTotal - res.modulosLivres) * niveis * cfg.palete.porNivel} posições-palete. Fileiras ao longo ${res.orientacao === 'comprimento' ? 'do comprimento' : 'da largura'}; sobram ${txtM(res.sobraFileira)} m no sentido das fileiras e ${txtM(res.sobraTransversal)} m no transversal.`
       : 'Com essas medidas não cabe nenhum módulo.';
     btnAplicar.disabled = !res;
 
@@ -345,8 +351,8 @@ export function abrirCalculador(raiz: HTMLElement, ctx: Ctx): void {
       corpo += `<rect class="d-galpao" x="0" y="0" width="${g.comprimento}" height="${g.largura}"/>`;
       if (g.recuo) corpo += `<rect class="d-recuo" x="${g.recuo}" y="${g.recuo}" width="${g.comprimento - 2 * g.recuo}" height="${g.largura - 2 * g.recuo}"/>`;
       if (res) corpo += desenhoLayout(cfg, res, 0, 0, 1);
-      corpo += `<text class="d-cota-txt" x="${g.comprimento / 2}" y="${nf(-fs * 0.8)}" font-size="${nf(fs)}" text-anchor="middle">${g.comprimento} mm</text>`;
-      corpo += `<text class="d-cota-txt" x="${nf(-fs * 0.8)}" y="${g.largura / 2}" font-size="${nf(fs)}" text-anchor="middle" transform="rotate(-90 ${nf(-fs * 0.8)} ${g.largura / 2})">${g.largura} mm</text>`;
+      corpo += `<text class="d-cota-txt" x="${g.comprimento / 2}" y="${nf(-fs * 0.8)}" font-size="${nf(fs)}" text-anchor="middle">${txtM(g.comprimento)} m</text>`;
+      corpo += `<text class="d-cota-txt" x="${nf(-fs * 0.8)}" y="${g.largura / 2}" font-size="${nf(fs)}" text-anchor="middle" transform="rotate(-90 ${nf(-fs * 0.8)} ${g.largura / 2})">${txtM(g.largura)} m</text>`;
     }
     elDes.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="desenho" viewBox="${vb.map(nf).join(' ')}" preserveAspectRatio="xMidYMid meet">${corpo}<g data-sobre>${sobreposicao()}${sobreObstaculo()}</g></svg>`;
   }
@@ -376,9 +382,9 @@ export function abrirCalculador(raiz: HTMLElement, ctx: Ctx): void {
       const distPx = Math.hypot(pontos[1].x - pontos[0].x, pontos[1].y - pontos[0].y);
       // deixa o segundo ponto aparecer antes de perguntar a medida
       setTimeout(() => {
-        const mm = parseFloat((prompt('Distância real entre os dois pontos, em milímetros:') ?? '').replace(',', '.'));
-        if (planta && Number.isFinite(mm) && mm > 0 && distPx > 0) {
-          planta.pxPorMm = distPx / mm;
+        const metrosReais = parseFloat((prompt('Distância real entre os dois pontos, em metros (ex.: 12,5):') ?? '').replace(',', '.'));
+        if (planta && Number.isFinite(metrosReais) && metrosReais > 0 && distPx > 0) {
+          planta.pxPorMm = distPx / (metrosReais * 1000);
           planta.area = null;
           definirModo('area');
         } else definirModo('escala');
@@ -478,7 +484,10 @@ export function abrirCalculador(raiz: HTMLElement, ctx: Ctx): void {
   btnAplicar.addEventListener('click', () => {
     const res = calcularLayout(ctx.cfg);
     if (!res) return;
-    ctx.alterar((c) => (c.layout.blocos = res.blocos.map((b) => ({ id: novoId(), ...b, corredorApos: null }))), true);
+    ctx.alterar((c) => {
+      c.layout.blocos = res.blocos.map((b) => ({ id: novoId(), ...b, corredorApos: null }));
+      aoAplicar?.(c);
+    }, true);
     dlg.close();
   });
 

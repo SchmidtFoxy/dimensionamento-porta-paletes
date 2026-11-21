@@ -54,7 +54,10 @@ export function montarArmazem(cfg: RackConfig): ResultadoMontagem {
   const topo = alturas[alturas.length - 1];
   cfg.dimensoes.altura = limitar(Math.min(acima(topo + 600), Math.max(topo + 150, cfg.checklist.peDireito - 100)), LIMITES.altura);
 
-  if (!encaixarNoGalpao(cfg, cfg.rapido.arranjo)) {
+  // blocos montados pela pessoa: ficam como estão (o galpão do passo 1 não refaz o arranjo)
+  if (cfg.rapido.objetivo === 'blocos') {
+    if (!cfg.layout.blocos.length) cfg.layout.blocos = [{ id: novoId(), tipo: 'simples', modulos: 4, especiais: [], corredorApos: null }];
+  } else if (!encaixarNoGalpao(cfg, cfg.rapido.arranjo)) {
     avisos.push('O galpão é pequeno demais para a estrutura com este palete. Aumente as medidas ou diminua a área das docas e do picking.');
     return { ok: false, posicoes: 0, niveis: alturas.length, avisos };
   }

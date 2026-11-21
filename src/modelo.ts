@@ -733,8 +733,8 @@ export interface RackConfig {
   rapido: {
     /** Peso de um palete com a carga (kg) */
     pesoPalete: number;
-    /** Encher o galpão ou chegar a um número de posições */
-    objetivo: 'encher' | 'posicoes';
+    /** Encher o galpão, chegar a um número de posições ou usar os blocos que a pessoa montou */
+    objetivo: 'encher' | 'posicoes' | 'blocos';
     posicoes: number;
     /** Sentido das fileiras: o que couber mais, ao longo do comprimento ou da largura do galpão */
     arranjo: 'auto' | 'comprimento' | 'largura';
@@ -1207,7 +1207,7 @@ export function normalizar(entrada: unknown): RackConfig {
     proposta: lerProposta(e.proposta),
     rapido: {
       pesoPalete: int(e.rapido?.pesoPalete, p.rapido.pesoPalete, L.pesoPalete),
-      objetivo: umDe(e.rapido?.objetivo, ['encher', 'posicoes'] as const, p.rapido.objetivo),
+      objetivo: umDe(e.rapido?.objetivo, ['encher', 'posicoes', 'blocos'] as const, p.rapido.objetivo),
       posicoes: int(e.rapido?.posicoes, p.rapido.posicoes, L.posicoesDesejadas),
       arranjo: umDe(e.rapido?.arranjo, ['auto', 'comprimento', 'largura'] as const, 'auto'),
     },

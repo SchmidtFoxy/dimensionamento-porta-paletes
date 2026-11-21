@@ -23,6 +23,8 @@ export interface Ctx {
   gerarChecklist(): void;
   gerarDimensionamento(): void;
   abrirCalculador(): void;
+  /** Calculador de módulos que, ao aplicar, passa o modo rápido a usar os blocos calculados */
+  abrirCalculadorRapido?(): void;
   imprimirRelatorio(): void;
   abrirMenuModulo(bloco: number, mod: number): void;
   /** Conjunto de níveis em edição na etapa "Planos" (null = níveis padrão) */

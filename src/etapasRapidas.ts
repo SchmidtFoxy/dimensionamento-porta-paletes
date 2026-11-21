@@ -4,7 +4,7 @@
 
 import { quantitativos, verificar } from './calculo.ts';
 import { aplicarModeloGalpao, cenario } from './cenario.ts';
-import { LIMITES, MODELOS_GALPAO, TIPOS_CARGA, type ModeloGalpao, type RackConfig, type TipoCarga } from './modelo.ts';
+import { LIMITES, MODELOS_GALPAO, TIPOS_CARGA, novoId, type ModeloGalpao, type RackConfig, type TipoCarga } from './modelo.ts';
 import { type ResultadoMontagem, definirAreaEstrutura, montarArmazem, niveisPeloPeDireito } from './montagem.ts';
 import { type Ctx, type Etapa, campoCheck, campoNumero, h, segmentado } from './painel.ts';
 import { fileirasNaLargura, plantaParaCena, svgPlantaGalpao } from './plantaGalpao.ts';
@@ -374,8 +374,16 @@ const rapQuantidade: Etapa = {
         { class: 'rc-cartoes' },
         cartao({ titulo: 'O máximo que couber', texto: 'Aproveita o galpão inteiro', ativo: r.objetivo === 'encher', aoEscolher: () => mudarERemontar(ctx, (c) => (c.rapido.objetivo = 'encher'), true) }),
         cartao({ titulo: 'Um número de posições', texto: 'Eu sei quantos paletes preciso', ativo: r.objetivo === 'posicoes', aoEscolher: () => mudarERemontar(ctx, (c) => (c.rapido.objetivo = 'posicoes'), true) }),
+        cartao({ titulo: 'Eu monto os blocos', texto: 'Um bloco só, ou do jeito que eu quiser', ativo: r.objetivo === 'blocos', aoEscolher: () => mudarERemontar(ctx, (c) => (c.rapido.objetivo = 'blocos'), true) }),
       ),
       r.objetivo === 'posicoes' && secao('Posições', campoNumero('Paletes a guardar', r.posicoes, LIMITES.posicoesDesejadas, (v) => mudarERemontar(ctx, (c) => (c.rapido.posicoes = Math.round(v))), { passo: 10 })),
+      r.objetivo === 'blocos' && secaoBlocos(ctx),
+      r.objetivo !== 'blocos' &&
+        h(
+          'div',
+          { class: 'rc-acoes' },
+          ctx.abrirCalculadorRapido && h('button', { type: 'button', class: 'rc-btn', title: 'Medidas da área em metros, planta do cliente (imagem ou DXF) e obstáculos; ao aplicar, a montagem passa a usar esses blocos', onclick: () => ctx.abrirCalculadorRapido!() }, 'Calculador de módulos (área, planta e obstáculos)…'),
+        ),
       h(
         'p',
         { class: 'rc-nota' },
@@ -389,6 +397,54 @@ const rapQuantidade: Etapa = {
   // seguir adiante (pelo botão grande, por "Avançar" ou clicando na última etapa) monta o armazém
   aoAvancar: montar,
 };
+
+/**
+ * Blocos montados à mão no modo rápido: tipo (simples / duplo) e módulos de cada um, acrescentar e tirar.
+ * A montagem mantém esses blocos (não refaz o arranjo pelo galpão do passo 1).
+ */
+function secaoBlocos(ctx: Ctx): HTMLElement {
+  const { cfg } = ctx;
+  const q = quantitativos(cfg);
+  const mudar = (fn: (c: RackConfig) => void) => mudarERemontar(ctx, fn, true);
+  const linhas = cfg.layout.blocos.map((b, i) =>
+    h(
+      'div',
+      { class: 'rc-bloco-rapido' },
+      h('b', {}, `Bloco ${i + 1}`),
+      segmentado(
+        [
+          ['simples', 'Simples'],
+          ['dupla', 'Duplo (costas com costas)'],
+        ],
+        b.tipo,
+        (v) => mudar((c) => (c.layout.blocos[i].tipo = v)),
+      ),
+      campoNumero('Módulos', b.modulos, LIMITES.modulos, (v, final) => final && mudar((c) => (c.layout.blocos[i].modulos = Math.round(v)))),
+      h('button', { type: 'button', class: 'rc-icone neutro', title: 'Tirar este bloco', 'aria-label': `Tirar o bloco ${i + 1}`, disabled: cfg.layout.blocos.length <= 1, onclick: () => mudar((c) => c.layout.blocos.splice(i, 1)) }, '−'),
+    ),
+  );
+  return secao(
+    'Seus blocos',
+    ...linhas,
+    h(
+      'div',
+      { class: 'rc-acoes' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'rc-btn',
+          disabled: cfg.layout.blocos.length >= LIMITES.maxBlocos,
+          onclick: () => mudar((c) => c.layout.blocos.push({ ...structuredClone(c.layout.blocos[c.layout.blocos.length - 1] ?? { tipo: 'simples', modulos: 4, especiais: [], corredorApos: null }), id: novoId(), especiais: [] })),
+        },
+        '+ Bloco',
+      ),
+      ctx.abrirCalculadorRapido && h('button', { type: 'button', class: 'rc-btn', title: 'Calcula os blocos que cabem numa área (medidas em metros, planta do cliente e obstáculos)', onclick: () => ctx.abrirCalculadorRapido!() }, 'Calcular pela área (calculador de módulos)…'),
+    ),
+    h('p', { class: 'rc-nota' }, `${q.posicoesPalete.toLocaleString('pt-BR')} posições-palete · ${q.fileiras} fileira(s) · ${q.modulosTotal} módulos. Corredor de ${metros(cfg.layout.corredor)} m entre os blocos.`),
+    h('p', { class: 'rc-dica-txt' }, 'Nesta opção a estrutura fica como você montar: o galpão do passo 1 só aparece em volta, sem refazer os blocos.'),
+  );
+}
 
 // ---------------------------------------------------------------- 4. pronto
 
