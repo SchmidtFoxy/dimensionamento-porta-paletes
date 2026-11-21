@@ -416,3 +416,5 @@ e mezanino (estruturas diferentes).
 - v0.43.3: modo rápido com o palete "Outro" (frente e fundo) em metros, como o resto do modo rápido.
 - v0.43.4: modo rápido, "Eu monto os blocos": planta atualizada na hora logo abaixo dos blocos (com ou sem o
   galpão) e cada bloco em linhas (nome e −, simples/duplo, módulos), legível no painel estreito.
+- v0.43.5: resumo do modo rápido ("Seu armazém") com ícones de traço no lugar dos emojis e a ação "Ver a
+  montagem" (montagem em 3D, peça por peça).

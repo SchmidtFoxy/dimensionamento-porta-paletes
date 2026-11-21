@@ -23,6 +23,8 @@ export interface Ctx {
   gerarChecklist(): void;
   gerarDimensionamento(): void;
   abrirCalculador(): void;
+  /** Montagem em 3D (a estrutura se montando sozinha) */
+  montagem3d?(): void;
   /** Calculador de módulos que, ao aplicar, passa o modo rápido a usar os blocos calculados */
   abrirCalculadorRapido?(): void;
   imprimirRelatorio(): void;

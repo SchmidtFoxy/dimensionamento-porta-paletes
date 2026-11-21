@@ -9,6 +9,7 @@ import { type ResultadoMontagem, avisoGalpaoPequeno, definirAreaEstrutura, monta
 import { type Ctx, type Etapa, campoCheck, campoNumero, h, segmentado } from './painel.ts';
 import { fileirasNaLargura, plantaParaCena, svgPlantaGalpao } from './plantaGalpao.ts';
 import { lerDxf } from './dxf.ts';
+import { icone, type NomeIcone } from './icones.ts';
 
 type Arranjo = RackConfig['rapido']['arranjo'];
 const ARRANJOS: [Arranjo, string, string][] = [
@@ -461,8 +462,8 @@ const rapPronto: Etapa = {
     const cen = cenario(cfg);
     const avisos = [...new Set([...(ultimaMontagem?.avisos ?? []), ...v.avisos.filter((a) => a.nivel === 'erro').map((a) => a.texto)])];
     const numero = (valor: string, rotulo: string) => h('div', { class: 'rc-numero' }, h('b', {}, valor), h('span', {}, rotulo));
-    const acao = (icone: string, titulo: string, texto: string, fn: () => void) =>
-      h('button', { type: 'button', class: 'rc-acao', onclick: fn }, h('i', { 'aria-hidden': 'true' }, icone), h('b', {}, titulo), h('span', {}, texto));
+    const acao = (ic: NomeIcone, titulo: string, texto: string, fn: () => void) =>
+      h('button', { type: 'button', class: 'rc-acao', onclick: fn }, h('i', { 'aria-hidden': 'true' }, icone(ic)), h('b', {}, titulo), h('span', {}, texto));
     const el = h(
       'div',
       { class: 'rc-rapido' },
@@ -480,11 +481,12 @@ const rapPronto: Etapa = {
       h(
         'div',
         { class: 'rc-acoes-rapido' },
-        acao('▶', 'Ver a operação', 'Caminhões, empilhadeiras e pessoas trabalhando', () => ctx.simular()),
-        acao('🚶', 'Andar pelo galpão', 'Como se estivesse lá dentro', () => ctx.andar()),
-        acao('🚜', 'Dirigir uma empilhadeira', 'Veja se a máquina passa nos corredores', () => ctx.dirigir()),
-        acao('📄', 'Gerar a proposta', 'PDF ou Word com imagens e valores', () => ctx.abrirProposta()),
-        acao('⚙', 'Ajustar detalhes técnicos', 'Perfis, níveis, cores, checklist…', () => ctx.mudarModo('completo')),
+        acao('play', 'Ver a operação', 'Caminhões, empilhadeiras e pessoas trabalhando', () => ctx.simular()),
+        ctx.montagem3d && acao('guindaste', 'Ver a montagem', 'A estrutura se montando, peça por peça', () => ctx.montagem3d!()),
+        acao('pessoa', 'Andar pelo galpão', 'Como se estivesse lá dentro', () => ctx.andar()),
+        acao('empilhadeira', 'Dirigir uma empilhadeira', 'Veja se a máquina passa nos corredores', () => ctx.dirigir()),
+        acao('documento', 'Gerar a proposta', 'PDF ou Word com imagens e valores', () => ctx.abrirProposta()),
+        acao('engrenagem', 'Ajustar detalhes técnicos', 'Perfis, níveis, cores, checklist…', () => ctx.mudarModo('completo')),
       ),
     );
     return { el };

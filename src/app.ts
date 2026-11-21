@@ -907,6 +907,10 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     gerarDimensionamento: docDimensionamento,
     imprimirRelatorio: relatorio,
     abrirCalculador: () => abrirCalculador(app, ctx),
+    montagem3d: () => {
+      if (vista !== '3d') mudarVista('3d');
+      if (!cena?.montando) cena?.iniciarMontagem();
+    },
     abrirCalculadorRapido: () => abrirCalculador(app, ctx, (c) => (c.rapido.objetivo = 'blocos')),
     abrirMenuModulo,
     get conjuntoEdicao() {

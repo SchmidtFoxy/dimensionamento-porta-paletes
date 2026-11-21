@@ -36,6 +36,14 @@ const CAMINHOS = {
   tabela: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 9.5v10"/>',
   /** Tour / ajuda */
   bussola: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+  /** Ver a operação */
+  play: '<circle cx="12" cy="12" r="8.5"/><path d="m10 8.5 5.5 3.5-5.5 3.5z"/>',
+  /** Andar pelo galpão */
+  pessoa: '<circle cx="12" cy="4.8" r="1.8"/><path d="m9.5 21 2-6.5 2.5 2.5V21M8 12.5l2-4h4l2.5 3.5M11.5 14.5 10.5 8.5"/>',
+  /** Empilhadeira */
+  empilhadeira: '<path d="M3.5 17V9h5l3 5v3"/><path d="M8.5 9V5.5H5.5V9M14.5 4v13M14.5 17h6"/><circle cx="6" cy="18" r="1.8"/><circle cx="11" cy="18" r="1.8"/>',
+  /** Ajustes técnicos */
+  engrenagem: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>',
   /** Seta para a direita */
   seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
 } as const;
