@@ -19,7 +19,7 @@ import { encaixarNoGalpao } from './montagem.ts';
 import { MIME_DOCX, MIME_XLSX, baixar, gerarChecklist, gerarDimensionamento, nomeArquivo } from './documentos.ts';
 import { linkDoProjeto, projetoDoEndereco } from './link.ts';
 import { PRODUTOS, baseadoEmPortaPaletes, configPadrao, normalizar, novoId, type RackConfig } from './modelo.ts';
-import { criarMenuModulo, criarMenuVarios, type ModuloSelecionado } from './menuModulo.ts';
+import { criarMenuModulo, criarMenuTipo, criarMenuVarios, type ModuloSelecionado } from './menuModulo.ts';
 import { ETAPAS, etapaProjeto, h, type Ctx, type EtapaRender, type ModoAssistente } from './painel.ts';
 import { ETAPAS_RAPIDAS } from './etapasRapidas.ts';
 import { criarGaveta } from './gaveta.ts';
@@ -52,7 +52,7 @@ import { dxfDeDesenhos } from './dxfDeSvg.ts';
 import { desenhoMezanino, geometriaMezanino, quantitativosMezanino, renderVistaMezanino, verificarMezanino } from './mezanino.ts';
 import { NOME_SISTEMA, ajustarFluxoAoPalete, desenhoFluxo, fluxoDe, quantitativosFluxo, renderVistaFluxo, sistemaDe, verificarFluxo } from './fluxo.ts';
 import { lerEmpresa } from './empresa.ts';
-import { svgComEstilo, renderVista, svgAutonomo, type Vista2D } from './vistas2d.ts';
+import { nomeDaSelecaoTipo, svgComEstilo, renderVista, svgAutonomo, type Vista2D } from './vistas2d.ts';
 
 export type { RackConfig } from './modelo.ts';
 export { configPadrao, normalizar } from './modelo.ts';
@@ -1181,6 +1181,28 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     atualizarVistas();
   }
 
+  /** Menu de um tipo de módulo (clicado nos desenhos dos tipos) */
+  function abrirMenuTipo(codigo: string): void {
+    if (!codigo) return;
+    elMenu?.remove();
+    varios = [];
+    modSel = null;
+    elMenu = criarMenuTipo(ctx, codigo, {
+      fechar: fecharMenuModulo,
+      ver: (c) => {
+        vistaTipo = c;
+        if (vista !== 'frontal' && vista !== 'lateral') mudarVista('frontal');
+        fecharMenuModulo();
+      },
+      selecionar: (lista) => {
+        selecionando = false;
+        definirSelecao(lista);
+      },
+    });
+    elArea.append(elMenu);
+    atualizarVistas();
+  }
+
   function cliqueNaVista(alvo: EventTarget | null, ev?: MouseEvent | KeyboardEvent): boolean {
     if (!(alvo instanceof Element)) return false;
     if (alvo.closest('[data-selecionar-varios]')) {
@@ -1192,8 +1214,13 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     }
     if (alvo.closest('[data-baixar-svg]') && vista !== '3d') {
       const svg = `<?xml version="1.0" encoding="UTF-8"?>\n${!baseadoEmPortaPaletes(cfg) && vista !== 'modulos' ? svgComEstilo(cfg.produto === 'driveIn' ? desenhoDriveIn(vista, cfg) : cfg.produto === 'mezanino' ? desenhoMezanino(vista, cfg) : desenhoFluxo(vista, cfg)) : svgAutonomo(vista, cfg, vistaBloco, vistaTipo)}`;
-      const nome = (vista === 'frontal' || vista === 'lateral') && vistaTipo ? `${NOME_VISTA[vista]} ${vistaTipo}` : vista === 'frontal' ? `${NOME_VISTA.frontal} bloco ${vistaBloco + 1}` : NOME_VISTA[vista];
+      const nome = (vista === 'frontal' || vista === 'lateral') && vistaTipo ? `${NOME_VISTA[vista]} ${nomeDaSelecaoTipo(vistaTipo)}` : vista === 'frontal' ? `${NOME_VISTA.frontal} bloco ${vistaBloco + 1}` : NOME_VISTA[vista];
       baixar(new TextEncoder().encode(svg), nomeArquivo(cfg, nome, 'svg'), 'image/svg+xml');
+      return true;
+    }
+    const grupoTipo = alvo.closest('[data-tipo]');
+    if (grupoTipo && !(ev?.shiftKey || ev?.ctrlKey || ev?.metaKey)) {
+      abrirMenuTipo(grupoTipo.getAttribute('data-tipo') ?? '');
       return true;
     }
     const troca = alvo.closest('[data-ver-bloco]');

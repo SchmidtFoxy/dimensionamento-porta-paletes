@@ -1304,3 +1304,14 @@ td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f2
   .bp-livro-impresso .bp-esps, .bp-livro-impresso .bp-capa-caps { display: none; }
   .bp-livro-impresso .bp-fig, .bp-livro-impresso .bp-contas > section { break-inside: avoid; }
 }
+
+/* ---------- tipos lado a lado e trocar o tipo (v0.40.1) */
+.d-tipo-grupo { cursor: pointer; outline: none; }
+.d-tipo-grupo:hover .d-alvo-tipo, .d-tipo-grupo:focus-visible .d-alvo-tipo { fill: rgba(59, 130, 246, 0.08); stroke: rgba(59, 130, 246, 0.5); stroke-width: 1; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.rc-menu-tipo .rc-tipo-acoes { display: grid; gap: 6px; margin: 8px 0; }
+.rc-menu-tipo .rc-tipo-acoes .rc-btn { justify-content: flex-start; text-align: left; white-space: normal; width: 100%; box-sizing: border-box; }
+.rc-virar-tipo { margin: 8px 0; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--fundo); }
+.rc-virar-tipo h4 { margin: 0 0 6px; font-size: 13px; }
+.rc-virar-tipo .rc-virar-linha { display: flex; gap: 6px; align-items: center; }
+.rc-virar-tipo select { flex: 1; min-width: 0; min-height: 32px; border-radius: 6px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto); font: inherit; font-size: 12.5px; }
+.rc-virar-tipo .rc-cod-mod { margin: 0; }

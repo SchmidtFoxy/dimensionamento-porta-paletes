@@ -11,6 +11,7 @@ import { dadosChecklist, gerarChecklist, gerarDimensionamento, linhasDimensionam
 import { codificarProjeto, decodificarProjeto, projetoDoEndereco } from '../src/link.ts';
 import { ajustarModulo, pisoDaPosicao, trocarPiso, cargaDaPosicao, configPadrao, definirTipoModulo, normalizar, trocarCarga, type RackConfig } from '../src/modelo.ts';
 import { alvosEspalhar, copiarTipoPara } from '../src/menuModulo.ts';
+import { converterParaTipo, modulosDoTipo } from '../src/trocaTipo.ts';
 import { amostraDaClasse, capituloDaFicha, paginasBanco, passosCapacidadeColuna, passosCapacidadeLongarina, passosPesoColuna, passosPesoLongarina } from '../src/bancoProdutos.ts';
 import { compararProjetos, excluirProjeto, guardarProjeto, listarProjetos } from '../src/projetos.ts';
 import { aplicarModeloGalpao, cenario } from '../src/cenario.ts';
@@ -33,7 +34,7 @@ import { desenhoMezanino, geometriaMezanino, quantitativosMezanino, verificarMez
 import { encaixarFluxo, desenhoFluxo, geometriaFluxo, quantitativosFluxo, verificarFluxo } from '../src/fluxo.ts';
 import { encaixarDriveIn, ajustarDriveInAoPalete, desenhoDriveIn, geometriaDriveIn, quantitativosDriveIn, verificarDriveIn } from '../src/driveIn.ts';
 import { diferencas, salvarRevisao } from '../src/revisoes.ts';
-import { desenhoVista } from '../src/vistas2d.ts';
+import { codigosDaVista, desenhoVista } from '../src/vistas2d.ts';
 import { PADROES_CODE128, enderecosParaEtiquetas, largurasCode128, simbolosCode128, svgCode128 } from '../src/etiquetas.ts';
 import { compararSolucoes } from '../src/solucoes.ts';
 import { ETAPAS_MONTAGEM, pecasPortaPaletes } from '../src/bim.ts';
@@ -2074,5 +2075,39 @@ describe('banco de produtos', () => {
     const cap = passosCapacidadeColuna(pc, 2, 280, 1500, 1000);
     expect(cap.capacidade > 0 && cap.passos.length === 8).toBe(true);
     expect(amostraDaClasse(c, 'sapata', ['portaPaletes'])?.peca.classe).toBe('sapata');
+  });
+});
+
+describe('trocar o tipo de um módulo e tipos lado a lado', () => {
+  it('um módulo vira o tipo de outro (B01 → A01 e A01 → B01)', () => {
+    const c = configPadrao();
+    definirTipoModulo(c, c.layout.blocos[0], 1, 'tunel');
+    ajustarModulo(c, c.layout.blocos[0].id, 1, (a) => (a.travX = true));
+    const t = tiposDeModulo(c);
+    const codTunel = t.codigoDe(0, 1);
+    const codNormal = t.codigoDe(0, 0);
+    expect(codTunel !== codNormal).toBe(true);
+    // o módulo 3 vira túnel com travamento em X
+    const r = converterParaTipo(c, [{ bloco: 0, mod: 3 }], codTunel);
+    expect(r.mudados).toBe(1);
+    expect(r.diferentes.length).toBe(0);
+    const t2 = tiposDeModulo(c);
+    expect(t2.codigoDe(0, 3)).toBe(t2.codigoDe(0, 1));
+    expect(modulosDoTipo(c, t2.codigoDe(0, 1)).length).toBe(2);
+    // e os dois voltam a ser normais
+    const r2 = converterParaTipo(c, modulosDoTipo(c, t2.codigoDe(0, 1)), t2.codigoDe(0, 0));
+    expect(r2.mudados).toBe(2);
+    expect(tiposDeModulo(c).tipos.length).toBe(1);
+    expect(c.layout.blocos[0].especiais.length).toBe(0);
+    expect(c.ajustes.length).toBe(0);
+  });
+  it('códigos da vista: um tipo, uma letra ou todos', () => {
+    const c = configPadrao();
+    definirTipoModulo(c, c.layout.blocos[0], 1, 'tunel');
+    const todos = tiposDeModulo(c).tipos.map((x) => x.codigo);
+    expect(JSON.stringify(codigosDaVista(c, '*'))).toBe(JSON.stringify(todos));
+    expect(codigosDaVista(c, 'A*')!.every((x) => x.startsWith('A'))).toBe(true);
+    expect(codigosDaVista(c, 'Z99')).toBe(null);
+    expect(desenhoVista('frontal', c, { bloco: 0, sel: null, tipo: '*' }).split('data-tipo=').length - 1).toBe(todos.length);
   });
 });

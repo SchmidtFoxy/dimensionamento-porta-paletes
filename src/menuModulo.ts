@@ -27,7 +27,8 @@ import {
   trocarPiso,
 } from './modelo.ts';
 import { PERFIS_LONGARINA, perfilLongarina } from './catalogo.ts';
-import { tiposDeModulo } from './tiposModulo.ts';
+import { resumoTipo, tiposDeModulo } from './tiposModulo.ts';
+import { converterParaTipo, modulosDoTipo, type ResultadoTroca } from './trocaTipo.ts';
 import { campo, campoCheck, campoNumero, campoTexto, h, segmentado, type Ctx } from './painel.ts';
 
 export interface OpcoesMenuModulo {
@@ -49,6 +50,78 @@ export function modulosDosBlocos(cfg: RackConfig, blocos: number[]): ModuloSelec
 /** A mesma posição (número do módulo) em todos os blocos que a têm */
 export function mesmasPosicoes(cfg: RackConfig, mods: number[]): ModuloSelecionado[] {
   return [...new Set(mods)].flatMap((mod) => cfg.layout.blocos.flatMap((b, bloco) => (mod < b.modulos ? [{ bloco, mod }] : [])));
+}
+
+/**
+ * "Virar o tipo": escolhe outro código (ex.: A03) e os módulos passam a ser dele (tipo, vão, altura,
+ * acessórios e pisos copiados de um módulo A03). Mostra o código atual e avisa quando o bloco tem outros
+ * níveis e o resultado fica parecido, mas não igual.
+ */
+function secaoVirarTipo(ctx: Ctx, mods: ModuloSelecionado[], redesenhar: () => void, titulo = 'Virar outro tipo'): HTMLElement | null {
+  const cfg = ctx.cfg;
+  const tipos = tiposDeModulo(cfg);
+  const atuais = [...new Set(mods.map((m) => tipos.codigoDe(m.bloco, m.mod)))].filter(Boolean);
+  const outros = tipos.tipos.filter((t) => !(atuais.length === 1 && atuais[0] === t.codigo));
+  if (!outros.length) return null;
+  const sel = h(
+    'select',
+    { 'aria-label': 'Tipo para o qual os módulos vão virar' },
+    h('option', { value: '' }, 'escolha o tipo…'),
+    ...outros.map((t) => h('option', { value: t.codigo }, `${t.codigo} — ${resumoTipo(t)} (${t.quantidade} un.)`)),
+  );
+  const btn = h('button', { type: 'button', class: 'rc-btn primario', disabled: true }, mods.length > 1 ? `Trocar ${mods.length}` : 'Trocar');
+  sel.addEventListener('change', () => (btn.disabled = !sel.value));
+  btn.addEventListener('click', () => {
+    const codigo = sel.value;
+    if (!codigo) return;
+    let r: ResultadoTroca = { mudados: 0, iguais: 0, diferentes: [] };
+    ctx.alterar((c) => (r = converterParaTipo(c, mods, codigo)), true);
+    const partes = [`${plural(r.mudados, 'módulo virou', 'módulos viraram')} ${codigo}`];
+    if (r.iguais) partes.push(`${plural(r.iguais, 'já era', 'já eram')}`);
+    if (r.diferentes.length) partes.push(`${plural(r.diferentes.length, 'ficou parecido', 'ficaram parecidos')}: o bloco tem outros níveis`);
+    ctx.avisar?.(`${partes.join(' · ')}. Os códigos podem ser renumerados (o tipo mais comum fica com 01). Desfazer (Ctrl+Z).`);
+    redesenhar();
+  });
+  return h(
+    'section',
+    { class: 'rc-virar-tipo' },
+    h('h4', {}, titulo, ' ', ...atuais.slice(0, 6).map((c) => h('span', { class: 'rc-cod-mod' }, c)), atuais.length ? ' → ?' : ''),
+    h('div', { class: 'rc-virar-linha' }, sel, btn),
+  );
+}
+
+export interface AcoesMenuTipo {
+  fechar: () => void;
+  /** Mostra só este tipo na vista frontal / lateral */
+  ver: (codigo: string) => void;
+  /** Seleciona os módulos (abre o menu de vários) */
+  selecionar: (lista: ModuloSelecionado[]) => void;
+}
+
+/** Menu de um tipo de módulo (clicado nos desenhos dos tipos lado a lado) */
+export function criarMenuTipo(ctx: Ctx, codigo: string, acoes: AcoesMenuTipo): HTMLElement {
+  const el = h('div', { class: 'rc-menu-mod rc-menu-tipo', role: 'dialog', 'aria-label': `Tipo ${codigo}` });
+  const desenhar = (): void => {
+    const t = tiposDeModulo(ctx.cfg).tipos.find((x) => x.codigo === codigo);
+    const mods = modulosDoTipo(ctx.cfg, codigo);
+    if (!t || !mods.length) {
+      acoes.fechar();
+      return;
+    }
+    el.replaceChildren(
+      h('header', {}, h('strong', {}, 'Tipo de módulo'), h('span', { class: 'rc-cod-mod' }, codigo), h('span', { class: 'rc-espaco' }), h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Fechar', onclick: acoes.fechar }, '✕')),
+      h('p', { class: 'rc-dica-txt' }, `${resumoTipo(t)}. ${plural(mods.length, 'módulo', 'módulos')} na planta (${t.quantidade} contando as duas costas dos blocos duplos), no(s) bloco(s) ${t.blocos.map((b) => b + 1).join(', ')}.`),
+      h(
+        'div',
+        { class: 'rc-tipo-acoes' },
+        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.ver(codigo) }, `👁 Ver só o ${codigo}`),
+        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.selecionar(mods), title: 'Marca todos os módulos deste tipo; o menu de vários muda tipo, vão, níveis e acessórios de todos' }, `☐ Selecionar ${mods.length === 1 ? 'o módulo' : `os ${mods.length} módulos`} ${codigo} (editar juntos)`),
+      ),
+      secaoVirarTipo(ctx, mods, () => acoes.fechar(), 'Trocar todos para outro tipo:') ?? h('p', { class: 'rc-dica-txt' }, 'Só existe este tipo no projeto.'),
+    );
+  };
+  desenhar();
+  return el;
 }
 
 /** Para onde espalhar a partir de um ou mais módulos */
@@ -456,6 +529,7 @@ export function criarMenuModulo(ctx: Ctx, blocoIdx: number, mod: number, fechar:
       tipo === 'especial' && e && campoCheck('Vão livre (sem longarinas nem paletes)', e.semCarga, (v) => mudar((x) => (x.semCarga = v))),
       tipo === 'especial' && e && !e.semCarga && secaoNiveisProprios(e),
       tipo !== 'normal' && e && campoTexto('Motivo', e.obs, (v) => mudar((x) => (x.obs = v)), 'ex.: pilar do cliente, hidrante'),
+      secaoVirarTipo(ctx, [{ bloco: blocoIdx, mod }], desenhar),
       secaoEspalhar(ctx, [{ bloco: blocoIdx, mod }], desenhar, opcoes.selecionar),
       enderecoDoModulo(),
       secaoAjustes(ctx, [{ bloco: blocoIdx, mod }], desenhar),
@@ -691,6 +765,7 @@ export function criarMenuVarios(ctx: Ctx, sel: () => ModuloSelecionado[], fechar
         (v) => emTodos((c, s) => definirTipoModulo(c, c.layout.blocos[s.bloco], s.mod, v)),
       ),
       tipo === 'tunel' && secaoTunel(ctx, lista, desenhar),
+      secaoVirarTipo(ctx, lista, desenhar, 'Virar todos para o tipo'),
       todosEsp &&
         primeiro &&
         campoNumero('Largura do vão (todos)', primeiro.vao, LIMITES.vaoEspecial, (v, final) =>

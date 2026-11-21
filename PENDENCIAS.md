@@ -367,3 +367,8 @@ e mezanino (estruturas diferentes).
   coluna na sapata), escolha da chapa, peso e capacidade passo a passo (as mesmas contas do pré-cálculo, agora
   em resistenciaColuna) e tabela de todas as espessuras. Demais peças com seção e vistas da peça de exemplo,
   medidas, peso e ficha didática; capítulo "Aço e cálculo". Imprime o livro inteiro (PDF).
+- v0.40.1: vistas frontal e lateral com "Tipos lado a lado" no Mostrar: todos os tipos, ou todos de uma letra
+  (todos os A, todos os B…), além de um tipo sozinho. Clicar num tipo abre o menu do tipo: ver só ele,
+  selecionar todos os módulos dele (menu de vários) ou trocar todos para outro tipo. O menu do módulo (e o de
+  vários) ganhou "Virar outro tipo": o B01 vira A03 copiando de um A03 o tipo, vão, altura, acessórios e pisos
+  (src/trocaTipo.ts); avisa se o bloco tem outros níveis e o resultado fica só parecido.

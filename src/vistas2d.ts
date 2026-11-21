@@ -433,12 +433,14 @@ function modulos(cfg: RackConfig, codigos?: string[], parte: ParteTipo = 'ambas'
   const tipos = tiposDeModulo(cfg).tipos.filter((t) => !codigos || codigos.includes(t.codigo));
   let x = 0;
   let s = '';
+  const topo = topoDesenho(cfg);
   for (const t of tipos) {
     const c = corpoTipo(cfg, t, fs, parte);
-    s += `<g transform="translate(${n(x)} 0)">${c.s}</g>`;
+    // área clicável do tipo (abre o menu do tipo: ver só ele, selecionar todos, trocar para outro tipo)
+    const alvo = `<rect class="d-alvo d-alvo-tipo" x="${n(-fs * 3)}" y="${n(-topo - fs * 4.4)}" width="${n(c.largura + fs * 5)}" height="${n(topo + fs * (parte === 'ambas' ? 10.6 : 7.6))}" pointer-events="all"><title>${t.codigo}: clique para ver as opções do tipo</title></rect>`;
+    s += `<g transform="translate(${n(x)} 0)" data-tipo="${t.codigo}" class="d-tipo-grupo" tabindex="0" role="button" aria-label="Tipo ${t.codigo}: opções">${alvo}${c.s}</g>`;
     x += c.largura + fs * 8;
   }
-  const topo = topoDesenho(cfg);
   return svg(-fs * 4, -topo - fs * 4.6, Math.max(x - fs * 4, fs * 10), topo + fs * (parte === 'ambas' ? 11 : 8), s, cfg);
 }
 
@@ -460,9 +462,24 @@ export function tabelaPecasTipo(cfg: RackConfig, t: TipoDeModulo): string {
 /** O tipo pedido existe no projeto? */
 const tipoValido = (cfg: RackConfig, codigo: string | null | undefined): codigo is string => !!codigo && tiposDeModulo(cfg).tipos.some((t) => t.codigo === codigo);
 
+/**
+ * Códigos que a vista mostra: "A01" (um tipo), "A*" (todos os A, lado a lado), "*" (todos os tipos);
+ * null = a vista normal (bloco ou estrutura).
+ */
+export function codigosDaVista(cfg: RackConfig, tipo: string | null | undefined): string[] | null {
+  if (!tipo) return null;
+  const tipos = tiposDeModulo(cfg).tipos;
+  const r = tipo === '*' ? tipos : tipo.endsWith('*') ? tipos.filter((t) => t.letra === tipo.slice(0, -1)) : tipos.filter((t) => t.codigo === tipo);
+  return r.length ? r.map((t) => t.codigo) : null;
+}
+
+/** Nome do que a vista mostra (para o arquivo e o título) */
+export const nomeDaSelecaoTipo = (tipo: string): string => (tipo === '*' ? 'todos os tipos' : tipo.endsWith('*') ? `tipos ${tipo.slice(0, -1)}` : tipo);
+
 /** Desenho SVG puro de uma vista (sem o cabeçalho HTML). */
 export function desenhoVista(vista: Vista2D, cfg: RackConfig, o: OpcoesVista): string {
-  if ((vista === 'frontal' || vista === 'lateral') && tipoValido(cfg, o.tipo)) return desenhoTipo(cfg, o.tipo, vista);
+  const codigos = vista === 'frontal' || vista === 'lateral' ? codigosDaVista(cfg, o.tipo) : null;
+  if (codigos) return modulos(cfg, codigos, vista as ParteTipo);
   return vista === 'frontal' ? frontal(cfg, o) : vista === 'lateral' ? lateral(cfg) : vista === 'modulos' ? modulos(cfg) : planta(cfg, o);
 }
 
@@ -540,7 +557,12 @@ export function renderVista(vista: Vista2D, cfg: RackConfig, o: OpcoesVista): st
   } else if ((vista === 'frontal' || vista === 'lateral') && tipoValido(cfg, o.tipo)) {
     const t = tiposDeModulo(cfg).tipos.find((x) => x.codigo === o.tipo)!;
     fichas = [`Tipo <b>${t.codigo}</b>`, `Quantidade <b>${t.quantidade}</b>`, `Vão <b>${t.largura} mm</b>`, `Níveis <b>${t.planos.length}${t.piso ? ' + piso' : ''}</b>`];
-    dica = resumoTipo(t);
+    dica = `${resumoTipo(t)}. Clique no desenho para selecionar todos os ${t.codigo} ou trocá-los para outro tipo`;
+  } else if ((vista === 'frontal' || vista === 'lateral') && codigosDaVista(cfg, o.tipo)) {
+    const cods = codigosDaVista(cfg, o.tipo)!;
+    const ts = tiposDeModulo(cfg).tipos.filter((x) => cods.includes(x.codigo));
+    fichas = [`Tipos <b>${ts.length}</b>`, `Módulos <b>${ts.reduce((q, x) => q + x.quantidade, 0)}</b>`];
+    dica = 'Lado a lado para comparar. Clique num tipo para ver só ele, selecionar todos os módulos dele ou trocá-los para outro tipo';
   } else if (vista === 'frontal') {
     const b = cfg.layout.blocos[o.bloco] ?? cfg.layout.blocos[0];
     fichas = [`Módulos <b>${b.modulos}</b>`, `Níveis <b>${cfg.planos.length}</b>`, `Vão <b>${cfg.dimensoes.vao} mm</b>`];
@@ -555,15 +577,24 @@ export function renderVista(vista: Vista2D, cfg: RackConfig, o: OpcoesVista): st
   }
   // o que mostrar: o bloco (frontal) ou o conjunto (lateral), ou um tipo de módulo sozinho
   const tiposProj = tiposDeModulo(cfg).tipos;
-  const comTipo = tipoValido(cfg, o.tipo);
+  const comTipo = !!codigosDaVista(cfg, o.tipo);
   const opcoesBloco =
     vista === 'frontal'
       ? cfg.layout.blocos.map((_, i) => `<option value="b:${i}"${!comTipo && i === o.bloco ? ' selected' : ''}>Bloco ${i + 1}</option>`).join('')
       : `<option value="b:"${comTipo ? '' : ' selected'}>Todos os blocos</option>`;
   const opcoesTipo = tiposProj.map((t) => `<option value="t:${t.codigo}"${comTipo && t.codigo === o.tipo ? ' selected' : ''}>${t.codigo} — ${resumoTipo(t)}</option>`).join('');
+  const letras = [...new Set(tiposProj.map((t) => t.letra))];
+  const opcoesGrupo =
+    `<option value="t:*"${o.tipo === '*' && comTipo ? ' selected' : ''}>Todos os tipos lado a lado (${tiposProj.length})</option>` +
+    letras
+      .map((l) => {
+        const ts = tiposProj.filter((t) => t.letra === l);
+        return `<option value="t:${l}*"${o.tipo === `${l}*` && comTipo ? ' selected' : ''}>Todos os ${l} (${ts.length === 1 ? ts[0].codigo : `${ts[0].codigo} a ${ts[ts.length - 1].codigo}`}) · ${ts[0].semCarga ? 'vão livre' : ts[0].tipo === 'tunel' ? 'túnel' : ts[0].tipo === 'especial' ? 'especial' : 'normais'}, vão ${ts[0].largura.toLocaleString('pt-BR')}</option>`;
+      })
+      .join('');
   const seletor =
     vista === 'frontal' || vista === 'lateral'
-      ? `<label class="rc-v2d-sel"><span>Mostrar</span><select data-ver-sel aria-label="O que mostrar nesta vista"><optgroup label="${vista === 'frontal' ? 'Bloco inteiro' : 'Estrutura'}">${opcoesBloco}</optgroup><optgroup label="Um tipo de módulo">${opcoesTipo}</optgroup></select></label>`
+      ? `<label class="rc-v2d-sel"><span>Mostrar</span><select data-ver-sel aria-label="O que mostrar nesta vista"><optgroup label="${vista === 'frontal' ? 'Bloco inteiro' : 'Estrutura'}">${opcoesBloco}</optgroup><optgroup label="Tipos lado a lado">${opcoesGrupo}</optgroup><optgroup label="Um tipo de módulo">${opcoesTipo}</optgroup></select></label>`
       : '';
   const desenho = desenhoVista(vista, cfg, o);
   const varios =
