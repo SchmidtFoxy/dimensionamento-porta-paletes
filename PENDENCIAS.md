@@ -426,3 +426,5 @@ e mezanino (estruturas diferentes).
   seções da central em chips que rolam de lado e cartões em uma coluna.
 - v0.43.9: aba Módulos com botões "No 3D" em cada tipo (Destacar, Só eles, Levar até eles): vão direto para a
   vista 3D com o tipo em foco, sem passar pelo menu do tipo; o botão ligado fica marcado ao voltar à aba.
+- v0.44.0: vistas frontal e lateral mostrando tipos (um, todos de uma letra ou todos) com os botões "No 3D" no
+  cabeçalho: Destacar, Só eles e Levar até eles valem para todos os tipos mostrados de uma vez.

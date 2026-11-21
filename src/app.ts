@@ -1304,14 +1304,15 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     // aba Módulos: botões "No 3D" de cada tipo
     const botaoFoco = alvo.closest('[data-foco]');
     if (botaoFoco && cena) {
-      const [codigo, acao] = (botaoFoco.getAttribute('data-foco') ?? '').split(':');
+      const [lista, acao] = (botaoFoco.getAttribute('data-foco') ?? '').split(':');
+      const codigos = lista.split(',').filter(Boolean);
       const f = cena.focoDeTipo;
-      const ativo = !!f?.codigos.includes(codigo);
-      if (acao === 'destacar') cena.definirFocoTipo(ativo && !f!.isolar ? null : { codigos: [codigo], isolar: false });
-      else if (acao === 'isolar') cena.definirFocoTipo(ativo && f!.isolar ? null : { codigos: [codigo], isolar: true });
-      else if (!ativo) cena.definirFocoTipo({ codigos: [codigo], isolar: false });
+      const ativo = !!f && [...f.codigos].sort().join(',') === [...codigos].sort().join(',');
+      if (acao === 'destacar') cena.definirFocoTipo(ativo && !f!.isolar ? null : { codigos, isolar: false });
+      else if (acao === 'isolar') cena.definirFocoTipo(ativo && f!.isolar ? null : { codigos, isolar: true });
+      else if (!ativo) cena.definirFocoTipo({ codigos, isolar: false });
       mudarVista('3d');
-      if (acao === 'ir' || cena.focoDeTipo) cena.irParaTipo([codigo]);
+      if (acao === 'ir' || cena.focoDeTipo) cena.irParaTipo(codigos);
       chipFocoTipo();
       return true;
     }

@@ -463,7 +463,8 @@ export function tabelaPecasTipo(cfg: RackConfig, t: TipoDeModulo): string {
 
 /** Botões "No 3D" de um tipo de módulo: destacar, mostrar só ele e levar a câmera até ele */
 function botoes3d(codigo: string, foco: OpcoesVista['foco']): string {
-  const ativo = !!foco?.codigos.includes(codigo);
+  // `codigo` pode ser vários (A01,A02): fica ligado quando o foco é exatamente esse grupo
+  const ativo = !!foco && [...foco.codigos].sort().join(',') === codigo.split(',').sort().join(',');
   const b = (acao: string, texto: string, ligado: boolean, dica: string) =>
     `<button type="button" class="rc-btn rc-btn-mini${ligado ? ' primario' : ''}" data-foco="${codigo}:${acao}" aria-pressed="${ligado}" title="${dica}">${texto}</button>`;
   return `<div class="rc-tipo-3d-linha"><span>No 3D</span>${b('destacar', 'Destacar', ativo && !foco!.isolar, 'Caixa e contorno nos módulos deste tipo, na vista 3D')}${b('isolar', 'Só eles', ativo && foco!.isolar, 'Esconde o resto da estrutura na vista 3D')}${b('ir', 'Levar até eles', false, 'Abre a vista 3D com a câmera nos módulos deste tipo')}</div>`;
@@ -611,7 +612,7 @@ export function renderVista(vista: Vista2D, cfg: RackConfig, o: OpcoesVista): st
     vista === 'planta' || (vista === 'frontal' && !comTipo)
       ? `<button type="button" class="rc-btn rc-btn-mini${o.selecionando ? ' primario' : ''}" data-selecionar-varios aria-pressed="${!!o.selecionando}" title="Marca vários módulos para mudar tipo, vão ou níveis de uma vez (no computador também dá com Shift ou Ctrl + clique)">${o.selecionando ? '✓ Selecionando' : '☐ Selecionar vários'}${o.varios?.length ? ` (${o.varios.length})` : ''}</button>`
       : '';
-  return `<div class="rc-v2d-topo"><h2>${TITULOS[vista]}</h2>${seletor}${varios}<div class="rc-fichas">${fichas
+  return `<div class="rc-v2d-topo"><h2>${TITULOS[vista]}</h2>${seletor}${varios}${(vista === 'frontal' || vista === 'lateral') && comTipo ? botoes3d(codigosDaVista(cfg, o.tipo)!.join(','), o.foco) : ''}<div class="rc-fichas">${fichas
     .map((f) => `<span>${f}</span>`)
     .join('')}</div><small>${dica ? `${dica} · ` : ''}cotas em mm</small><button type="button" class="rc-btn rc-btn-mini" data-baixar-svg title="Baixa esta vista como arquivo SVG (abre no navegador, Inkscape, CorelDRAW, Illustrator)">Baixar SVG</button></div><div class="rc-v2d-desenho">${desenho}</div>`;
 }
