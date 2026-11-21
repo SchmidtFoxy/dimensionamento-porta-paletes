@@ -4,7 +4,7 @@
 import type { ClassePeca } from './bim.ts';
 import { pecasDoProjeto } from './bimProdutos.ts';
 import { BANCO_PECAS, type FichaPeca, PRODUTO_DIDATICO, fichasDoProduto } from './bancoPecas.ts';
-import { PRODUTOS, type Produto, type RackConfig } from './modelo.ts';
+import { PRODUTOS, ajustarModulo, trocarPiso, type Produto, type RackConfig } from './modelo.ts';
 import { baixar, nomeArquivo } from './documentos.ts';
 import { h } from './painel.ts';
 import { icone } from './icones.ts';
@@ -26,6 +26,23 @@ export interface ApiCatalogoPecas {
   manual: (produto: Produto) => void;
   /** Abre a página da peça no banco de produtos */
   banco?: (f: FichaPeca) => void;
+}
+
+/**
+ * Cópia do projeto só para as imagens: liga os acessórios opcionais que costumam estar desligados (limitador
+ * de fundo, piso no primeiro módulo, tela no segundo), para essas peças também aparecerem no 3D do catálogo.
+ * As quantidades do projeto continuam vindo do projeto de verdade.
+ */
+export function paraImagens(cfg: RackConfig): RackConfig {
+  if (cfg.produto !== 'portaPaletes' && cfg.produto !== 'autoportante') return cfg;
+  const c = structuredClone(cfg);
+  c.estrutura.limitadorFundo = true;
+  const b = c.layout.blocos[0];
+  if (b) {
+    if (!c.pisosNivel.length) trocarPiso(c, 'modulo', b.id, 0, '', 'aramado');
+    if (!c.ajustes.some((a) => a.tela)) ajustarModulo(c, b.id, Math.min(1, b.modulos - 1), (a) => (a.tela = 'nylon'));
+  }
+  return c;
 }
 
 /** Projeto com o produto trocado (as outras configurações do projeto ficam) */
@@ -211,7 +228,7 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas, ini
             for (const p of ordem) {
               const classes = [...new Set(BANCO_PECAS.filter((f) => f.classe && f.produtos.includes(p) && !novas.has(f.classe)).map((f) => f.classe as ClassePeca))];
               if (!classes.length) continue;
-              for (const [k, v] of api.vistas!(comProduto(cfg, p), classes)) novas.set(k, v);
+              for (const [k, v] of api.vistas!(paraImagens(comProduto(cfg, p)), classes)) novas.set(k, v);
             }
             imgsCache.set('todas', vistas);
           }
@@ -252,7 +269,7 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas, ini
     setTimeout(() => {
       if (produto !== atual) return;
       const classes = fichas.map((f) => f.classe).filter((c): c is ClassePeca => !!c);
-      const imgs: Map<ClassePeca, string | VistasPeca> = imgsCache.get(atual) ?? (api.vistas ? api.vistas(base, classes) : api.imagens(base, classes));
+      const imgs: Map<ClassePeca, string | VistasPeca> = imgsCache.get(atual) ?? (api.vistas ? api.vistas(paraImagens(base), classes) : api.imagens(paraImagens(base), classes));
       imgsCache.set(atual, imgs);
       lista.replaceChildren(
         ...fichas.map((f) => {

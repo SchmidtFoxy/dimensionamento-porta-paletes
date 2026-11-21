@@ -40,7 +40,7 @@ import { PADROES_CODE128, enderecosParaEtiquetas, largurasCode128, simbolosCode1
 import { compararSolucoes } from '../src/solucoes.ts';
 import { ETAPAS_MONTAGEM, pecasPortaPaletes } from '../src/bim.ts';
 import { BANCO_PECAS, fichaDaClasse, fichasDoProduto } from '../src/bancoPecas.ts';
-import { bancoPecasCsv, fichaBate, semAcento } from '../src/catalogoPecasTela.ts';
+import { bancoPecasCsv, comProduto, fichaBate, paraImagens, semAcento } from '../src/catalogoPecasTela.ts';
 import { cronogramaMontagem, etapasMontagem, pecasDoProjeto, pecasPorEtapa, pecasPorEtapaCsv, prazoMontagem } from '../src/bimProdutos.ts';
 const ELEMENTOS_IFC = /^#\d+=IFC(?:COLUMN|BEAM|MEMBER|PLATE|RAILING|BUILDINGELEMENTPROXY|SLAB|COVERING)\(/gm;
 import { gerarIfc, realIfc, textoIfc } from '../src/ifc.ts';
@@ -2182,5 +2182,16 @@ describe('teste rápido da central de aprendizado', () => {
   it('troca o nome da peça por "esta peça"', () => {
     const f = BANCO_PECAS.find((x) => x.nome === 'Coluna')!;
     expect(semONome('A coluna leva o peso; cada coluna tem furos da coluna.', f)).toBe('Esta peça leva o peso; cada esta peça tem furos desta peça.');
+  });
+});
+
+describe('imagens do catálogo', () => {
+  it('toda peça com 3D aparece em algum produto (acessórios opcionais ligados só para as imagens)', () => {
+    const c = configPadrao();
+    const tem = new Set<string>();
+    for (const p of ['portaPaletes', 'driveIn', 'dinamico', 'pushBack', 'autoportante', 'mezanino'] as const) for (const x of pecasDoProjeto(paraImagens(comProduto(c, p)))) tem.add(x.classe);
+    expect(BANCO_PECAS.filter((f) => f.classe && !tem.has(f.classe)).map((f) => f.nome).join(', ')).toBe('');
+    // o projeto em si não muda
+    expect(c.estrutura.limitadorFundo).toBe(configPadrao().estrutura.limitadorFundo);
   });
 });

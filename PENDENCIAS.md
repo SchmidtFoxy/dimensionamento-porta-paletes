@@ -442,3 +442,6 @@ e mezanino (estruturas diferentes).
 - v0.44.7: catálogo de peças, aba "Todas as peças", com as três vistas 3D de cada peça (no produto do projeto
   quando ela é dele, senão no primeiro que a usa); abas das vistas com nomes curtos (Peça · Montagem · Produto)
   para caber sob a imagem.
+- v0.44.8: imagens do catálogo, do banco de produtos, do manual didático e do teste feitas numa cópia do projeto
+  com os acessórios opcionais ligados (limitador de fundo, piso no 1º módulo, tela no 2º; paraImagens): piso
+  do nível, tela de fundo e limitador agora têm imagem. As quantidades seguem as do projeto.

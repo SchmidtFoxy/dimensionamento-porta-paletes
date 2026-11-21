@@ -35,7 +35,7 @@ import { imprimirManualTecnico } from './manualTecnico.ts';
 import { docxDeDocumento, gerarManualTecnicoDocx } from './manualTecnicoWord.ts';
 import { abrirRevisoes, salvarRevisao } from './revisoes.ts';
 import { abrirSolucoes } from './solucoesTela.ts';
-import { abrirCatalogoPecas, comProduto } from './catalogoPecasTela.ts';
+import { abrirCatalogoPecas, comProduto, paraImagens } from './catalogoPecasTela.ts';
 import { abrirBancoProdutos } from './bancoProdutosTela.ts';
 import { abrirCentral } from './centralTela.ts';
 import { icone } from './icones.ts';
@@ -1867,7 +1867,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
 
   /** Imagens do manual didático de um produto: as peças em destaque e as etapas da montagem */
   function imagensProduto(p: RackConfig['produto']): ImagensProduto {
-    const base = comProduto(cfg, p);
+    const base = paraImagens(comProduto(cfg, p));
     const classes = fichasDoProduto(p)
       .map((f) => f.classe)
       .filter((c): c is NonNullable<typeof c> => !!c);
@@ -1895,7 +1895,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
   function central(): void {
     abrirCentral(app, {
       atual: getConfig,
-      imagem3d: (c, classe, p) => cena?.capturarPecas(comProduto(c, p), [classe], 720, 420).get(classe),
+      imagem3d: (c, classe, p) => cena?.capturarPecas(paraImagens(comProduto(c, p)), [classe], 720, 420).get(classe),
       banco: (inicio) => bancoProdutos(inicio),
       catalogo: (p) => catalogoPecas(p),
       manualDidatico: (ps) => manualPecas(ps),
@@ -1922,7 +1922,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         imagem3d: (c, classe, p) => {
           if (!cena) return undefined;
           const extras = new Map<typeof classe, VistasExtras>();
-          const seq = cena.capturarPecas(comProduto(c, p), [classe], 960, 520, ordemPecas(p), extras);
+          const seq = cena.capturarPecas(paraImagens(comProduto(c, p)), [classe], 960, 520, ordemPecas(p), extras);
           return { sequencia: seq.get(classe), ...extras.get(classe) };
         },
       },
