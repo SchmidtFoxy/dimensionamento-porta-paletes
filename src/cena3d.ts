@@ -269,6 +269,8 @@ export class Cena3D {
   private tipos: TiposDoProjeto | null = null;
   /** Tipos de módulo em foco: destacados (caixa translúcida e contorno) e, com `isolar`, só eles aparecem */
   private focoTipo: { codigos: string[]; isolar: boolean } | null = null;
+  /** Gerando uma imagem de apresentação: sem placas de rua e de carga */
+  private semRotulos = false;
   private loteCalor: Lote3D | null = null;
   /** Régua: pontos marcados (até 2) e os objetos que desenham a medida */
   private medicao: { pontos: V3[]; objs: Objeto3D[] } | null = null;
@@ -930,6 +932,54 @@ export class Cena3D {
       this.sujo = true;
     }
     return r;
+  }
+
+  /**
+   * Imagem de apresentação de um projeto (a tela de início usa uma por produto): a estrutura inteira com as
+   * cargas, sem o galpão, em 3/4 de frente, no tema claro. A cena volta como estava.
+   */
+  capturarVitrine(base: RackConfig, largura = 560, altura = 340): string | undefined {
+    if (!this.cfg) return undefined;
+    const cfgOriginal = this.cfg;
+    const montagemOriginal = this.montagem;
+    const focoOriginal = this.focoTipo;
+    const cam = this.motor.camera;
+    const canvas = this.motor.canvas;
+    const salvo = { p: [...cam.posicao] as V3, t: [...cam.alvo] as V3, w: canvas.width, h: canvas.height, sw: canvas.style.width, sh: canvas.style.height, asp: cam.aspecto };
+    const temaOriginal = this.temaClaro;
+    try {
+      if (!temaOriginal) this.definirTema(true);
+      const c = structuredClone(base);
+      c.cenario.galpao = false;
+      this.cfg = c;
+      this.montagem = null;
+      this.focoTipo = null;
+      this.semRotulos = true;
+      this.motor.redimensionar(largura, altura, 1);
+      this.reconstruir();
+      const { p, alvo } = this.enquadrar(pecasDoProjeto(c), [-0.62, 0.42, -0.75], 1.05, 2);
+      cam.posicao = p;
+      cam.alvo = alvo;
+      this.cortarParedes();
+      this.motor.renderizar();
+      return canvas.toDataURL('image/jpeg', 0.88);
+    } catch {
+      return undefined;
+    } finally {
+      if (!temaOriginal) this.definirTema(false);
+      this.cfg = cfgOriginal;
+      this.montagem = montagemOriginal;
+      this.focoTipo = focoOriginal;
+      this.semRotulos = false;
+      cam.posicao = salvo.p;
+      cam.alvo = salvo.t;
+      canvas.width = salvo.w;
+      canvas.height = salvo.h;
+      canvas.style.width = salvo.sw;
+      canvas.style.height = salvo.sh;
+      cam.aspecto = salvo.asp;
+      this.sujo = true;
+    }
   }
 
   /**
@@ -2329,6 +2379,7 @@ export class Cena3D {
   }
 
   private rotuloEm(texto: string, pos: V3, largura: number): void {
+    if (this.semRotulos) return; // imagem de apresentação: sem placas
     const canvas = document.createElement('canvas');
     canvas.width = 512;
     canvas.height = 112;

@@ -10,6 +10,7 @@ import { fichaBate } from './catalogoPecasTela.ts';
 import { SEGURANCA } from './manualPecas.ts';
 import { PRODUTOS, type Produto, type RackConfig } from './modelo.ts';
 import { h } from './painel.ts';
+import { icone, type NomeIcone } from './icones.ts';
 
 export interface ApiCentral {
   atual: () => RackConfig;
@@ -127,8 +128,8 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
       h(
         'div',
         { class: 'ca-acoes' },
-        h('button', { type: 'button', class: 'rc-btn', onclick: () => api.catalogo(p) }, '🔩 Peças'),
-        h('button', { type: 'button', class: 'rc-btn', onclick: () => api.manualDidatico([p]), title: 'Manual didático deste produto (imprimir / PDF)' }, '📘 Manual'),
+        h('button', { type: 'button', class: 'rc-btn', onclick: () => api.catalogo(p) }, icone('porca'), 'Peças'),
+        h('button', { type: 'button', class: 'rc-btn', onclick: () => api.manualDidatico([p]), title: 'Manual didático deste produto (imprimir / PDF)' }, icone('documento'), 'Manual'),
         h('button', { type: 'button', class: 'rc-btn', onclick: () => api.manualDidaticoWord([p]), title: 'Manual didático em Word' }, 'Word'),
       ),
     );
@@ -155,8 +156,8 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
   campo.addEventListener('input', desenharGlossario);
   desenharGlossario();
 
-  const cartao = (ico: string, titulo: string, texto: string, onclick: () => void, extra?: HTMLElement | null) =>
-    h('div', { class: 'ca-cartao' }, h('button', { type: 'button', class: 'ca-cartao-btn', onclick }, h('i', { 'aria-hidden': 'true' }, ico), h('b', {}, titulo), h('span', {}, texto)), extra ?? null);
+  const cartao = (ico: NomeIcone, titulo: string, texto: string, onclick: () => void, extra?: HTMLElement | null) =>
+    h('div', { class: 'ca-cartao' }, h('button', { type: 'button', class: 'ca-cartao-btn', onclick }, icone(ico, 'ca-cartao-ic'), h('b', {}, titulo), h('span', {}, texto)), extra ?? null);
 
   const secao = (id: string, titulo: string, sub: string, ...filhos: (HTMLElement | null)[]) =>
     h('section', { class: 'ca-secao', id: `ca-${id}` }, h('h3', {}, titulo), sub ? h('p', { class: 'ca-fraco' }, sub) : null, ...filhos);
@@ -188,10 +189,10 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
       h(
         'div',
         { class: 'ca-cartoes' },
-        cartao('📚', 'Banco de produtos', 'O livro das peças: desenhos cotados, imagem 3D, peso e capacidade passo a passo, todas as chapas.', () => api.banco()),
-        cartao('🔩', 'Catálogo de peças', 'Cada peça de cada produto, com imagem, onde vai e quanto o projeto aberto usa. Busca pelos outros nomes.', () => api.catalogo('todas')),
-        cartao('📄', 'Catálogo completo (PDF)', 'Todos os produtos e peças num documento só, para imprimir.', () => api.manualDidatico(PRODUTOS.map(([id]) => id as Produto))),
-        cartao('📊', 'Planilha do banco de peças', 'CSV com cada peça, outros nomes, textos e quantidades do projeto por produto.', api.planilhaBanco),
+        cartao('livro', 'Banco de produtos', 'O livro das peças: desenhos cotados, imagem 3D, peso e capacidade passo a passo, todas as chapas.', () => api.banco()),
+        cartao('porca', 'Catálogo de peças', 'Cada peça de cada produto, com imagem, onde vai e quanto o projeto aberto usa. Busca pelos outros nomes.', () => api.catalogo('todas')),
+        cartao('documento', 'Catálogo completo (PDF)', 'Todos os produtos e peças num documento só, para imprimir.', () => api.manualDidatico(PRODUTOS.map(([id]) => id as Produto))),
+        cartao('tabela', 'Planilha do banco de peças', 'CSV com cada peça, outros nomes, textos e quantidades do projeto por produto.', api.planilhaBanco),
       ),
       h('p', { class: 'ca-fraco ca-caps-titulo' }, 'Ir direto a um capítulo do banco:'),
       h('div', { class: 'ca-chips' }, ...capitulos.map((c) => h('button', { type: 'button', class: 'ca-chip', onclick: () => api.banco(paginas.find((p) => p.capitulo === c)?.id) }, c))),
@@ -203,11 +204,11 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
       h(
         'div',
         { class: 'ca-cartoes' },
-        cartao('🏗', 'Montagem em 3D', 'A estrutura se monta sozinha: o primeiro quadro peça por peça, depois o resto. Dá para gravar vídeo.', eFechar(api.montagem3d)),
-        cartao('🛠', 'Manual de montagem', 'Etapas com imagens, peças por etapa e prazo de referência (imprimir / PDF).', api.manualMontagem),
-        cartao('📕', 'Manual técnico completo', 'Projeto, cálculo, desenhos, lista de peças e montagem.', api.manualTecnico, h('button', { type: 'button', class: 'rc-link', onclick: api.manualTecnicoWord }, 'versão Word')),
-        cartao('⚖', 'Comparar soluções', 'Para um mesmo espaço: quantas posições, aço e prazo de cada produto.', eFechar(api.solucoes)),
-        cartao('🧭', 'Tour guiado da tela', 'O que é cada parte do configurador.', eFechar(api.tour)),
+        cartao('guindaste', 'Montagem em 3D', 'A estrutura se monta sozinha: o primeiro quadro peça por peça, depois o resto. Dá para gravar vídeo.', eFechar(api.montagem3d)),
+        cartao('documento', 'Manual de montagem', 'Etapas com imagens, peças por etapa e prazo de referência (imprimir / PDF).', api.manualMontagem),
+        cartao('livro', 'Manual técnico completo', 'Projeto, cálculo, desenhos, lista de peças e montagem.', api.manualTecnico, h('button', { type: 'button', class: 'rc-link', onclick: api.manualTecnicoWord }, 'versão Word')),
+        cartao('comparar', 'Comparar soluções', 'Para um mesmo espaço: quantas posições, aço e prazo de cada produto.', eFechar(api.solucoes)),
+        cartao('bussola', 'Tour guiado da tela', 'O que é cada parte do configurador.', eFechar(api.tour)),
       ),
     ),
     secao('nomes', 'Glossário: os outros nomes', 'Clique numa peça para abrir a página dela no banco de produtos.', campo, lista),
@@ -232,7 +233,7 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
     h(
       'div',
       { class: 'ca-livro' },
-      h('header', { class: 'bp-topo' }, h('h2', {}, '🎓 Central de aprendizado'), h('span', { class: 'rc-dica-txt' }, 'tudo sobre os produtos e as peças, num lugar só'), h('span', { class: 'rc-espaco' }), h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Fechar', onclick: fechar }, '✕')),
+      h('header', { class: 'bp-topo' }, h('h2', { class: 'ca-titulo' }, icone('capelo'), 'Central de aprendizado'), h('span', { class: 'rc-dica-txt' }, 'tudo sobre os produtos e as peças, num lugar só'), h('span', { class: 'rc-espaco' }), h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Fechar', onclick: fechar }, '✕')),
       nav,
       corpo,
     ),

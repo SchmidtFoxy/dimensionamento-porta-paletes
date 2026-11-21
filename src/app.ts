@@ -38,6 +38,7 @@ import { abrirSolucoes } from './solucoesTela.ts';
 import { abrirCatalogoPecas, comProduto } from './catalogoPecasTela.ts';
 import { abrirBancoProdutos } from './bancoProdutosTela.ts';
 import { abrirCentral } from './centralTela.ts';
+import { icone } from './icones.ts';
 import { bancoPecasCsv } from './catalogoPecasTela.ts';
 import { idPaginaDaFicha } from './bancoProdutos.ts';
 import { fichasDoProduto } from './bancoPecas.ts';
@@ -263,7 +264,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
   const btnMostrarPainel = h('button', { type: 'button', class: 'rc-btn rc-btn-mostrar-painel', title: 'Mostrar o painel das etapas', onclick: () => alternarPainel(false) }, '☰ Etapas');
   // alça da gaveta (só aparece no celular)
   const elAlca = h('div', { class: 'rc-alca', role: 'button', tabindex: '0', 'aria-label': 'Arraste para subir ou descer o painel; toque para abrir ou recolher' }, h('i'));
-  const btnAprender = h('button', { type: 'button', class: 'rc-btn rc-btn-aprender', title: 'Central de aprendizado: produtos, peças, manuais, montagem, glossário e segurança num lugar só', onclick: () => central() }, '🎓 Aprender');
+  const btnAprender = h('button', { type: 'button', class: 'rc-btn rc-btn-aprender', title: 'Central de aprendizado: produtos, peças, manuais, montagem, glossário e segurança num lugar só', onclick: () => central() }, icone('capelo'), 'Aprender');
   const btnAjuda = h('button', { type: 'button', class: 'rc-btn rc-btn-ajuda', title: 'Tour guiado: o que é cada parte da tela', 'aria-label': 'Tour guiado', onclick: () => abrirTour() }, '?');
   const btnRapido = h('button', { type: 'button', title: 'Poucas perguntas, o resto é automático', onclick: () => mudarModo('rapido') }, 'Rápido');
   const btnCompleto = h('button', { type: 'button', title: 'Todas as etapas técnicas', onclick: () => mudarModo('completo') }, 'Completo');
@@ -1653,6 +1654,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       importar,
       comparar: solucoes,
       aoFechar,
+      vitrine: cena ? (p) => cena?.capturarVitrine(comProduto(configPadrao(), p)) : undefined,
       aprender: {
         central: () => central(),
         banco: () => bancoProdutos(),

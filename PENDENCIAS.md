@@ -394,3 +394,6 @@ e mezanino (estruturas diferentes).
 - v0.42.0: tela de início mais gráfica: faixa de abertura com o projeto aberto, passos numerados, produtos em
   cartões com desenho de cada estrutura, fluxos com ícone e cor próprios, e o bloco "🎓 Aprender sobre os
   produtos" (Central de aprendizado e atalhos para banco de produtos, catálogo de peças e manual didático).
+- v0.42.1: tela de início mais sóbria: produtos com o 3D de verdade de cada um (gerado pelo motor a partir do
+  projeto padrão, sem placas, guardado na sessão; capturarVitrine em cena3d.ts) e ícones de traço próprios
+  (src/icones.ts) no lugar dos emojis, também no botão Aprender e na central de aprendizado.
