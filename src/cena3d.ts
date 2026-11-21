@@ -47,6 +47,9 @@ export interface EstadoMontagem {
   cameraGuiada: boolean;
 }
 
+/** Identifica uma peça entre duas listas geradas do mesmo projeto (classe + centro) */
+const chavePeca = (p: PecaBim): string => `${p.classe}|${Math.round(p.c[0])}|${Math.round(p.c[1])}|${Math.round(p.c[2])}|${p.rotX ?? 0}|${p.rotZ ?? 0}`;
+
 /** Tempo de queda de cada peça até o lugar (s) e de quanto acima ela vem (mm) */
 const QUEDA_S = 0.7;
 const QUEDA_MM = 2200;
@@ -291,10 +294,14 @@ export class Cena3D {
     cenas?: { t: number; p: V3; alvo: V3; dur: number; feito?: boolean }[];
     /** Grupo mostrado de perto (peça por peça), pintado em destaque durante a etapa */
     realce?: number | null;
+    /** Catálogo de peças: tudo montado, só esta classe em destaque */
+    realceClasse?: ClassePeca;
+    /** …e, dela, só estas peças (chave classe + centro); sem isso, a classe inteira */
+    realcePecas?: Set<string>;
   } | null = null;
   /** A câmera acompanha a montagem; desliga quando a pessoa mexe na vista */
   private cameraGuiada = true;
-  private matDestaque = material({ cor: corLinear(0xffa31a), metal: 0.2, rugosidade: 0.55 });
+  private matDestaque = material({ cor: corLinear(0xe0218a), metal: 0.15, rugosidade: 0.5 });
   aoMudarMontagem: ((e: EstadoMontagem | null) => void) | null = null;
   /** Minimapa dos modos Andar e Dirigir: planta pequena com a posição de quem anda */
   private minimapa: { el: HTMLElement; marca: SVGGElement; escala: number } | null = null;
@@ -807,10 +814,73 @@ export class Cena3D {
   }
 
   /**
-   * Uma imagem por etapa da montagem (a estrutura como fica ao fim da etapa, sem o galpão em volta), para o
-   * manual técnico. Monta cada etapa fora da tela e devolve a cena como estava.
+   * Imagens do catálogo de peças: o produto inteiro montado (sem galpão, tema claro) com uma classe de peça
+   * em destaque, enquadrando um trecho de até ~5 m em volta de um exemplo dela. `base` é o projeto já com o
+   * produto escolhido. Devolve classe → JPEG (data URL); a cena volta como estava.
    */
-  capturarMontagem(largura = 1200, altura = 800): { titulo: string; texto: string; imagem: string }[] {
+  capturarPecas(base: RackConfig, classes: ClassePeca[], largura = 640, altura = 420): Map<ClassePeca, string> {
+    const r = new Map<ClassePeca, string>();
+    if (!this.cfg) return r;
+    const cfgOriginal = this.cfg;
+    const montagemOriginal = this.montagem;
+    const aviso = this.aoMudarMontagem;
+    const cam = this.motor.camera;
+    const canvas = this.motor.canvas;
+    const salvo = { p: [...cam.posicao] as V3, t: [...cam.alvo] as V3, w: canvas.width, h: canvas.height, sw: canvas.style.width, sh: canvas.style.height, asp: cam.aspecto };
+    const temaOriginal = this.temaClaro;
+    try {
+      if (!temaOriginal) this.definirTema(true);
+      const c = structuredClone(base);
+      c.cenario.galpao = false;
+      c.palete.mostrar = false;
+      this.cfg = c;
+      this.aoMudarMontagem = null;
+      this.motor.redimensionar(largura, altura, 1);
+      const etapas = etapasMontagem(c);
+      const pecas = pecasDoProjeto(c);
+      for (const classe of classes) {
+        const daClasse = pecas.filter((p) => p.classe === classe);
+        if (!daClasse.length) continue;
+        // exemplo: a peça mais baixa perto do canto da frente e as vizinhas dela; o raio acompanha o tamanho
+        // da peça (uma sapata de perto, uma coluna com o quadro inteiro)
+        const ref = [...daClasse].sort((a, b) => a.c[0] + a.c[2] - (b.c[0] + b.c[2]) || a.c[1] - b.c[1])[0];
+        const grande = Math.max(...ref.s);
+        // peças altas (coluna, pilar): o raio vem da largura, para mostrar um quadro e não o bloco inteiro
+        const raio = Math.min(5000, Math.max(1500, (ref.s[1] > 2500 ? Math.max(ref.s[0], ref.s[2]) : grande) * 1.5));
+        const amostra = daClasse.filter((p) => Math.abs(p.c[0] - ref.c[0]) < raio && Math.abs(p.c[2] - ref.c[2]) < raio && (ref.s[1] > 2500 || Math.abs(p.c[1] - ref.c[1]) < raio));
+        this.montagem = { etapa: 0, t: 1e9, tocando: false, espera: 0, pecas: [], etapas, atuais: [], duracao: 0, lotes: new Map(), origem: [0, 0], corLong: BRANCO, realceClasse: classe, realcePecas: new Set(amostra.map(chavePeca)) };
+        this.reconstruir();
+        const { p, alvo } = this.enquadrar(amostra, [-0.55, 0.45, -0.8], grande < 600 ? 1.0 : 1.3, Math.max(0.7, grande / 2000));
+        cam.posicao = p;
+        cam.alvo = alvo;
+        this.cortarParedes();
+        this.motor.renderizar();
+        r.set(classe, canvas.toDataURL('image/jpeg', 0.85));
+      }
+    } catch {
+      /* sem 3D: o catálogo sai sem imagens */
+    } finally {
+      if (!temaOriginal) this.definirTema(false);
+      this.cfg = cfgOriginal;
+      this.montagem = montagemOriginal;
+      this.aoMudarMontagem = aviso;
+      cam.posicao = salvo.p;
+      cam.alvo = salvo.t;
+      canvas.width = salvo.w;
+      canvas.height = salvo.h;
+      canvas.style.width = salvo.sw;
+      canvas.style.height = salvo.sh;
+      cam.aspecto = salvo.asp;
+      this.sujo = true;
+    }
+    return r;
+  }
+
+  /**
+   * Uma imagem por etapa da montagem (a estrutura como fica ao fim da etapa, sem o galpão em volta), para o
+   * manual técnico (`base`: outro projeto/produto; sem ele, o aberto). Monta cada etapa fora da tela e devolve a cena como estava.
+   */
+  capturarMontagem(largura = 1200, altura = 800, base?: RackConfig): { titulo: string; texto: string; imagem: string }[] {
     if (!this.cfg) return [];
     const cfgOriginal = this.cfg;
     const montagemOriginal = this.montagem;
@@ -822,8 +892,9 @@ export class Cena3D {
     const temaOriginal = this.temaClaro;
     try {
       if (!temaOriginal) this.definirTema(true);
-      const c = structuredClone(cfgOriginal);
+      const c = structuredClone(base ?? cfgOriginal);
       c.cenario.galpao = false;
+      c.palete.mostrar = false;
       this.cfg = c;
       this.aoMudarMontagem = null;
       this.motor.redimensionar(largura, altura, 1);
@@ -1070,7 +1141,9 @@ export class Cena3D {
     // placas de rua nas duas pontas de cada corredor, como no armazém de verdade
     this.enderecos = enderecamento(cfg);
     const cargaMax = Math.max(0, ...todosPlanos(cfg).map((p) => p.carga));
-    for (const r of this.enderecos.ruas) {
+    // nas imagens geradas para os documentos (montagem, catálogo) as placas das ruas atrapalham
+    const semPlacas = !!(this.montagem?.destacar || this.montagem?.realceClasse);
+    if (!semPlacas) for (const r of this.enderecos.ruas) {
       const texto = `RUA ${String(r.numero).padStart(2, '0')}`;
       for (const x of [r.x0 - 1200, r.x1 + 1200]) this.rotuloEm(texto, [x * MM, H * MM + 0.9, r.z * MM], 3.5);
       // placa de capacidade (NBR 15524): carga máxima por nível de cada módulo
@@ -1279,6 +1352,16 @@ export class Cena3D {
     m.pecas = pecasDoProjeto(cfg);
     m.etapas = etapasMontagem(cfg);
     m.etapa = Math.min(m.etapa, m.etapas.length - 1);
+    if (m.realceClasse) {
+      // protetores, guard rails e telas escondem a base e o fundo: só aparecem quando são eles os destacados
+      const esconde = new Set<ClassePeca>(['protetor', 'guardRail', 'tela', 'guiaPiso']);
+      const destacada = (p: PecaBim) => p.classe === m.realceClasse && (!m.realcePecas || m.realcePecas.has(chavePeca(p)));
+      for (const p of m.pecas) if (p.classe === m.realceClasse || !esconde.has(p.classe)) this.pecaNaCena(p, 0, !destacada(p), destacada(p));
+      m.atuais = [];
+      m.cenas = [];
+      m.duracao = 0;
+      return;
+    }
     // etapas sem peças neste projeto (ex.: sem distanciadores) são puladas
     while (m.etapa < m.etapas.length - 1 && !m.pecas.some((p) => p.etapa === m.etapa)) m.etapa++;
     for (const p of m.pecas) if (p.etapa < m.etapa) this.pecaNaCena(p, 0, true);
@@ -1380,7 +1463,7 @@ export class Cena3D {
     this.desenharCargas(cfg); // tira as cargas do porta-paletes, se houver
     this.alvos = [];
     // placas das ruas na entrada
-    g.ruasX.forEach((x, i) => this.rotuloEm(`RUA ${String(i + 1).padStart(2, '0')}`, [(ox + x) * MM, H * MM + 0.5, (oz - 300) * MM], 3.2));
+    if (!(this.montagem?.destacar || this.montagem?.realceClasse)) g.ruasX.forEach((x, i) => this.rotuloEm(`RUA ${String(i + 1).padStart(2, '0')}`, [(ox + x) * MM, H * MM + 0.5, (oz - 300) * MM], 3.2));
 
     this.galpao = null;
     this.paredes = [];
@@ -1467,8 +1550,8 @@ export class Cena3D {
     }
     this.desenharCargas(cfg);
     this.alvos = [];
-    this.rotuloEm(sis === 'dinamico' ? 'CARGA' : 'CARGA E RETIRADA', [0, H * MM + 0.5, oz * MM - 0.6], 3.2);
-    if (sis === 'dinamico') this.rotuloEm('RETIRADA', [0, H * MM + 0.5, -oz * MM + 0.6], 3.2);
+    if (!(this.montagem?.destacar || this.montagem?.realceClasse)) this.rotuloEm(sis === 'dinamico' ? 'CARGA' : 'CARGA E RETIRADA', [0, H * MM + 0.5, oz * MM - 0.6], 3.2);
+    if (sis === 'dinamico' && !(this.montagem?.destacar || this.montagem?.realceClasse)) this.rotuloEm('RETIRADA', [0, H * MM + 0.5, -oz * MM + 0.6], 3.2);
 
     this.galpao = null;
     this.paredes = [];

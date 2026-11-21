@@ -35,6 +35,7 @@ import { desenhoVista } from '../src/vistas2d.ts';
 import { PADROES_CODE128, enderecosParaEtiquetas, largurasCode128, simbolosCode128, svgCode128 } from '../src/etiquetas.ts';
 import { compararSolucoes } from '../src/solucoes.ts';
 import { ETAPAS_MONTAGEM, pecasPortaPaletes } from '../src/bim.ts';
+import { BANCO_PECAS, fichaDaClasse, fichasDoProduto } from '../src/bancoPecas.ts';
 import { cronogramaMontagem, etapasMontagem, pecasDoProjeto, pecasPorEtapa, pecasPorEtapaCsv, prazoMontagem } from '../src/bimProdutos.ts';
 const ELEMENTOS_IFC = /^#\d+=IFC(?:COLUMN|BEAM|MEMBER|PLATE|RAILING|BUILDINGELEMENTPROXY|SLAB|COVERING)\(/gm;
 import { gerarIfc, realIfc, textoIfc } from '../src/ifc.ts';
@@ -1980,5 +1981,27 @@ describe('produtividade da equipe', () => {
     expect(Math.abs(prazoMontagem(c).horas - h100 / 2) < 1e-9).toBe(true);
     expect(Math.abs(pecasPorEtapa(c).reduce((s, e) => s + e.horas, 0) - h100 / 2) < 1e-6).toBe(true);
     expect(normalizar({ ...JSON.parse(JSON.stringify(c)), proposta: { produtividadeMontagem: 9999 } }).proposta.produtividadeMontagem).toBe(400);
+  });
+});
+
+describe('banco de peças', () => {
+  it('toda peça que aparece num produto tem ficha, e a ficha cita o produto', () => {
+    for (const produto of ['portaPaletes', 'autoportante', 'driveIn', 'dinamico', 'pushBack', 'mezanino'] as const) {
+      const c = configPadrao();
+      c.produto = produto;
+      if (produto === 'portaPaletes') ajustarModulo(c, c.layout.blocos[0].id, 1, (a) => (a.travX = true));
+      const classes = [...new Set(pecasDoProjeto(c).map((p) => p.classe))];
+      for (const cl of classes) {
+        const f = fichaDaClasse(cl);
+        expect(`${produto}/${cl} ${!!f}`).toBe(`${produto}/${cl} true`);
+        expect(`${produto}/${cl} ${f!.produtos.includes(produto)}`).toBe(`${produto}/${cl} true`);
+      }
+    }
+  });
+  it('fichas completas e sem classe repetida', () => {
+    const classes = BANCO_PECAS.map((f) => f.classe).filter(Boolean);
+    expect(new Set(classes).size).toBe(classes.length);
+    for (const f of BANCO_PECAS) expect(`${f.nome} ${[f.oQueE, f.funcao, f.ondeVai, f.comoMonta, f.cuidados].every((t) => t.length > 20) && f.produtos.length > 0}`).toBe(`${f.nome} true`);
+    for (const p of ['portaPaletes', 'autoportante', 'driveIn', 'dinamico', 'pushBack', 'mezanino'] as const) expect(fichasDoProduto(p).length > 3).toBe(true);
   });
 });

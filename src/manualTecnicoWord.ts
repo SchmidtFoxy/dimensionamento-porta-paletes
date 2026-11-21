@@ -35,7 +35,11 @@ function tabelaDe(t: HTMLTableElement): BlocoProposta {
 
 /** Gera o .docx do manual técnico (assíncrono por causa da conversão dos desenhos). */
 export async function gerarManualTecnicoDocx(cfg: RackConfig, imagem3d: string | null, empresa: Empresa, etapas3d: EtapaImagem[] = []): Promise<Uint8Array> {
-  const el = montarManualTecnico(cfg, imagem3d, empresa, etapas3d);
+  return docxDeDocumento(montarManualTecnico(cfg, imagem3d, empresa, etapas3d), cfg, empresa);
+}
+
+/** Converte um documento montado para impressão (relatório, manual) num .docx com o mesmo conteúdo */
+export async function docxDeDocumento(el: HTMLElement, cfg: RackConfig, empresa: Empresa): Promise<Uint8Array> {
   const blocos: BlocoProposta[] = [];
   const imagens: Record<string, Uint8Array> = {};
   const svgs: { chave: string; svg: string }[] = [];
@@ -80,6 +84,13 @@ export async function gerarManualTecnicoDocx(cfg: RackConfig, imagem3d: string |
         const chave = `desenho${++nImg}`;
         svgs.push({ chave, svg: svg.outerHTML });
         blocos.push({ tipo: 'imagem', chave, legenda });
+      }
+    } else if (tag === 'IMG' && !no.classList.contains('rel-3d') && (no as HTMLImageElement).src.startsWith('data:image/')) {
+      const b = bytesDeDataUrl((no as HTMLImageElement).src);
+      if (b) {
+        const chave = `foto${++nImg}`;
+        imagens[chave] = b;
+        blocos.push({ tipo: 'imagem', chave, legenda: (no as HTMLImageElement).alt || '' });
       }
     } else if (tag === 'IMG' && no.classList.contains('rel-3d')) {
       const b = bytesDeDataUrl((no as HTMLImageElement).src);

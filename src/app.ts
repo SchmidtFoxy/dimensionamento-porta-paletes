@@ -18,7 +18,7 @@ import { gerarDxf } from './dxfExporta.ts';
 import { encaixarNoGalpao } from './montagem.ts';
 import { MIME_DOCX, MIME_XLSX, baixar, gerarChecklist, gerarDimensionamento, nomeArquivo } from './documentos.ts';
 import { linkDoProjeto, projetoDoEndereco } from './link.ts';
-import { baseadoEmPortaPaletes, configPadrao, normalizar, novoId, type RackConfig } from './modelo.ts';
+import { PRODUTOS, baseadoEmPortaPaletes, configPadrao, normalizar, novoId, type RackConfig } from './modelo.ts';
 import { criarMenuModulo, criarMenuVarios, type ModuloSelecionado } from './menuModulo.ts';
 import { ETAPAS, etapaProjeto, h, type Ctx, type EtapaRender, type ModoAssistente } from './painel.ts';
 import { ETAPAS_RAPIDAS } from './etapasRapidas.ts';
@@ -32,9 +32,12 @@ import { abrirProposta } from './propostaTela.ts';
 import { imprimirRelatorio } from './relatorio.ts';
 import { imprimirManual } from './manualMontagem.ts';
 import { imprimirManualTecnico } from './manualTecnico.ts';
-import { gerarManualTecnicoDocx } from './manualTecnicoWord.ts';
+import { docxDeDocumento, gerarManualTecnicoDocx } from './manualTecnicoWord.ts';
 import { abrirRevisoes, salvarRevisao } from './revisoes.ts';
 import { abrirSolucoes } from './solucoesTela.ts';
+import { abrirCatalogoPecas, comProduto } from './catalogoPecasTela.ts';
+import { fichasDoProduto } from './bancoPecas.ts';
+import { type ImagensProduto, imprimirManualPecas, montarManualPecas } from './manualPecas.ts';
 import { ETAPAS_DRIVEIN } from './etapasDriveIn.ts';
 import { ajustarDriveInAoPalete, desenhoDriveIn, quantitativosDriveIn, renderVistaDriveIn, verificarDriveIn } from './driveIn.ts';
 import { imprimirRelatorioProduto } from './relatorioDriveIn.ts';
@@ -575,6 +578,9 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         ['Manual de montagem (imprimir / PDF)', () => (baseadoEmPortaPaletes(cfg) ? imprimirManual(cfg, etapas3d()) : imprimirManualTecnico(cfg, cena?.capturar() ?? null, lerEmpresa(), etapas3d()))],
         ['Manual técnico completo (imprimir / PDF)', () => imprimirManualTecnico(cfg, cena?.capturar() ?? null, lerEmpresa(), etapas3d())],
         ['Manual técnico completo (Word)', () => void manualTecnicoWord()],
+        ['Manual didático das peças (imprimir / PDF)', () => manualPecas([cfg.produto])],
+        ['Manual didático das peças (Word)', () => void manualPecasWord([cfg.produto])],
+        ['Catálogo completo de peças, todos os produtos (imprimir / PDF)', () => manualPecas(PRODUTOS.map(([id]) => id as RackConfig['produto']))],
         'Desenhos e modelos',
         ['Planta para CAD (.dxf)', docDxf],
         ['Modelo BIM (.ifc)', docBim],
@@ -595,6 +601,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         ['Salvar projeto (Ctrl+S)', () => salvarNaLista()],
         ['Revisões do projeto…', revisoes],
         ['Comparar soluções para um espaço…', solucoes],
+        ['Catálogo de peças…', catalogoPecas],
         ['Atalhos de teclado', () => abrirAtalhos()],
         ['Zerar estrutura', zerarEstrutura],
         ['Importar JSON…', importar],
@@ -1710,6 +1717,40 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
           c.projeto.revisao = String(r.numero);
         }, true),
       avisar,
+    });
+  }
+
+  /** Imagens do manual didático de um produto: as peças em destaque e as etapas da montagem */
+  function imagensProduto(p: RackConfig['produto']): ImagensProduto {
+    const base = comProduto(cfg, p);
+    const classes = fichasDoProduto(p)
+      .map((f) => f.classe)
+      .filter((c): c is NonNullable<typeof c> => !!c);
+    return { pecas: cena?.capturarPecas(base, classes) ?? new Map(), etapas: cena?.capturarMontagem(1000, 640, base) ?? [] };
+  }
+
+  function manualPecas(produtos: RackConfig['produto'][]): void {
+    if (produtos.length > 1) avisar('Montando o catálogo completo com as imagens de todos os produtos…');
+    setTimeout(() => imprimirManualPecas(cfg, produtos, new Map(produtos.map((p) => [p, imagensProduto(p)]))), 30);
+  }
+
+  async function manualPecasWord(produtos: RackConfig['produto'][]): Promise<void> {
+    avisar('Gerando o manual didático em Word…');
+    try {
+      const el = montarManualPecas(cfg, produtos, new Map(produtos.map((p) => [p, imagensProduto(p)])));
+      const bytes = await docxDeDocumento(el, cfg, lerEmpresa());
+      baixar(bytes, nomeArquivo(cfg, 'Manual didatico das pecas', 'docx'), MIME_DOCX);
+      avisar('Manual didático das peças em Word baixado.');
+    } catch {
+      avisar('Não foi possível gerar o Word do manual didático.');
+    }
+  }
+
+  function catalogoPecas(): void {
+    abrirCatalogoPecas(app, {
+      atual: getConfig,
+      imagens: (c, classes) => cena?.capturarPecas(c, classes) ?? new Map(),
+      manual: (p) => manualPecas([p]),
     });
   }
 

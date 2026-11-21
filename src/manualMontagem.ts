@@ -46,7 +46,7 @@ export function figurasMontagem(etapas: EtapaImagem[]): HTMLElement[] {
   if (!etapas.length) return [];
   return [
     h('h3', { class: 'mt-etapas-titulo' }, 'Montagem em 3D, etapa por etapa'),
-    h('p', { class: 'rel-fraco' }, 'Como a estrutura fica ao fim de cada etapa, com as peças da etapa em destaque (laranja), vista do canto da frente. A animação completa está no configurador (botão "Montagem" da vista 3D).'),
+    h('p', { class: 'rel-fraco' }, 'Como a estrutura fica ao fim de cada etapa, com as peças da etapa em destaque (rosa), vista do canto da frente. A animação completa está no configurador (botão "Montagem" da vista 3D).'),
     h(
       'div',
       { class: 'mt-etapas' },

@@ -341,3 +341,11 @@ e mezanino (estruturas diferentes).
   as longarinas de um vão, uma linha de pilares…), montado peça por peça na ordem (sapata, colunas, travessas,
   diagonais de baixo para cima…) e pintado em destaque; depois abre para a estrutura enquanto os outros
   conjuntos se repetem. Mexer na vista desliga; botão "🎥 Câmera" liga de novo. O vídeo usa a câmera guiada.
+- v0.39.0: banco de peças (`src/bancoPecas.ts`): para cada peça de cada produto, o que é, outros nomes, para que
+  serve, onde vai, como se monta e o que conferir (inclui chumbador, trava da longarina, freios/separador,
+  carrinho do push back e placa de capacidade, que não aparecem no 3D). "Projeto → Catálogo de peças…": cartões
+  por produto com imagem 3D (a peça de exemplo em destaque rosa na estrutura do projeto, enquadrada pelo
+  tamanho dela) e quanto o projeto usa. Documentos → "Manual didático das peças" (PDF e Word) e "Catálogo completo
+  de peças, todos os produtos": o que é o produto, as peças com imagens, como se juntam (etapas da montagem em
+  3D), glossário dos outros nomes e segurança básica. Destaque das imagens passou de laranja para rosa (a
+  longarina já é laranja). Textos genéricos de referência — conferir com a engenharia antes de usar no treinamento.

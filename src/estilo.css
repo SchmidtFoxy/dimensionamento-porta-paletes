@@ -1166,3 +1166,24 @@
 .mt-cronograma th, .mt-cronograma td { border-bottom: 1px solid #d5dbe3; padding: 3px 6px; text-align: left; white-space: nowrap; }
 .mt-crono-barra { width: 55%; position: relative; }
 td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f26a1b; border-radius: 2px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+/* catálogo de peças e manual didático */
+.rc-dialogo-grande { width: min(1100px, 96vw); height: min(860px, 94vh); }
+.rc-catalogo-pecas .rc-calc { overflow: auto; }
+.rc-pecas-produto { margin: 10px 0 6px; }
+.rc-pecas-produto h3 { margin: 0 0 4px; }
+.rc-pecas-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; margin-top: 10px; }
+.rc-peca { display: grid; grid-template-columns: 200px 1fr; gap: 12px; padding: 10px; border: 1px solid var(--borda); border-radius: 12px; background: var(--cartao); }
+.rc-peca-img { width: 200px; height: 132px; object-fit: cover; border-radius: 8px; background: #e3e8ee; }
+.rc-peca-img.sem { display: grid; place-items: center; font-size: 12px; color: #586374; text-align: center; }
+.rc-peca-txt h3 { margin: 0 0 4px; font-size: 15px; }
+.rc-peca-txt p { margin: 0 0 5px; font-size: 13px; line-height: 1.4; }
+.rc-peca-tambem { color: var(--texto-2); font-style: italic; }
+.rc-peca-uso { color: var(--destaque-2); font-weight: 600; }
+@media (max-width: 600px) { .rc-pecas-lista { grid-template-columns: 1fr; } .rc-peca { grid-template-columns: 1fr; } .rc-peca-img { width: 100%; height: auto; } }
+/* no papel */
+.mp-pecas .rc-peca { background: #fff; border-color: #d5dbe3; break-inside: avoid; page-break-inside: avoid; margin-bottom: 8px; grid-template-columns: 62mm 1fr; }
+.mp-pecas .rc-peca-img { width: 62mm; height: auto; }
+.mp-pecas .rc-peca-txt p { font-size: 9.5pt; color: #222; }
+.mp-pecas .rc-peca-tambem { color: #586374; }
+.mp-pecas .rc-peca-uso { color: #b84300; }
