@@ -11,7 +11,7 @@ import { SEGURANCA } from './manualPecas.ts';
 import { PRODUTOS, type Produto, type RackConfig } from './modelo.ts';
 import { h } from './painel.ts';
 import { icone, type NomeIcone } from './icones.ts';
-import { gerarPergunta } from './quiz.ts';
+import { gerarPergunta, pecasComImagem, perguntaDeImagem } from './quiz.ts';
 
 const CHAVE_QUIZ = 'rack-configurador:quiz';
 function lerPlacar(): { acertos: number; total: number } {
@@ -205,8 +205,24 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
   };
   const caixaQuiz = h('div', { class: 'ca-quiz' });
   let recentes: string[] = [];
+  const imagensQuiz = new Map<string, string>();
   const novaPergunta = (): void => {
-    const p = gerarPergunta(Math.random, recentes);
+    // uma em cada três, quando há 3D: a peça em destaque numa imagem de verdade da estrutura
+    let imagem: string | undefined;
+    let p = gerarPergunta(Math.random, recentes);
+    if (api.imagem3d && Math.random() < 0.34) {
+      const pool = pecasComImagem().filter((x) => !recentes.includes(x.nome));
+      const f = pool[Math.floor(Math.random() * pool.length)];
+      if (f?.classe) {
+        const produto = f.produtos.includes(cfg.produto) ? cfg.produto : f.produtos[0];
+        const chave = `${produto}:${f.classe}`;
+        imagem = imagensQuiz.get(chave) ?? api.imagem3d(cfg, f.classe, produto);
+        if (imagem) {
+          imagensQuiz.set(chave, imagem);
+          p = perguntaDeImagem(f);
+        }
+      }
+    }
     const certa = p.opcoes[p.certa];
     recentes = [...recentes, certa.nome].slice(-6);
     let respondida = false;
@@ -250,7 +266,12 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
         f.nome,
       ),
     );
-    caixaQuiz.replaceChildren(h('p', { class: 'ca-quiz-enunciado' }, p.enunciado), h('blockquote', { class: 'ca-quiz-pista' }, p.pista), h('div', { class: 'ca-quiz-ops' }, ...botoes), resultado);
+    caixaQuiz.replaceChildren(
+      h('p', { class: 'ca-quiz-enunciado' }, p.enunciado),
+      imagem ? h('img', { class: 'ca-quiz-img', src: imagem, alt: 'Estrutura com uma peça em destaque' }) : h('blockquote', { class: 'ca-quiz-pista' }, p.pista),
+      h('div', { class: 'ca-quiz-ops' }, ...botoes),
+      resultado,
+    );
   };
   desenharPlacar();
   novaPergunta();

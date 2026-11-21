@@ -431,3 +431,5 @@ e mezanino (estruturas diferentes).
 - v0.44.1: central de aprendizado com "Teste o que aprendeu": perguntas de múltipla escolha geradas do banco
   de peças (pelo outro nome ou pela descrição, sem entregar o nome; src/quiz.ts), resposta explicada com link
   para o banco de produtos e placar salvo no navegador; novo passo na trilha.
+- v0.44.2: teste da central com perguntas de imagem (uma em cada três, quando há 3D): a peça em destaque na
+  estrutura de verdade, no produto do projeto quando ela é dele; imagens guardadas enquanto a central está aberta.

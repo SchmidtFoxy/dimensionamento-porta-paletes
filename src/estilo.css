@@ -1532,3 +1532,4 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
 .ca-quiz-resultado p { margin: 6px 0; font-size: 13px; line-height: 1.45; }
 .ca-quiz-resultado .ca-acoes { margin-top: 8px; }
 @media (max-width: 560px) { .ca-quiz-ops { grid-template-columns: 1fr; } }
+.ca-quiz-img { display: block; width: 100%; max-height: 300px; object-fit: contain; margin: 0 0 12px; border-radius: 8px; background: #e9edf2; }

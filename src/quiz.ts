@@ -72,3 +72,16 @@ export function gerarPergunta(r: Sorteio = Math.random, evitar: string[] = []): 
     certa: opcoes.indexOf(f),
   };
 }
+
+/** Pergunta com uma imagem: a peça `f` em destaque na estrutura (as opções são ela e outras três) */
+export function perguntaDeImagem(f: FichaPeca, r: Sorteio = Math.random): PerguntaQuiz {
+  const outros = embaralhar(
+    BANCO_PECAS.filter((x) => x.nome !== f.nome),
+    r,
+  ).slice(0, 3);
+  const opcoes = embaralhar([f, ...outros], r);
+  return { enunciado: 'Qual é a peça em destaque (rosa) na estrutura?', pista: '', opcoes, certa: opcoes.indexOf(f) };
+}
+
+/** Peças que aparecem no 3D (dá para fazer pergunta com imagem) */
+export const pecasComImagem = (): FichaPeca[] => BANCO_PECAS.filter((f) => !!f.classe);
