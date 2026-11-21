@@ -351,3 +351,6 @@ e mezanino (estruturas diferentes).
   longarina já é laranja). Textos genéricos de referência — conferir com a engenharia antes de usar no treinamento.
 - v0.39.1: imagens do catálogo: peças altas (colunas, diagonais do drive-in/fluxo) enquadradas pelo trecho de
   baixo, caixa exata das peças giradas, e peça destacada fina desenhada com espessura mínima de 60 mm.
+- v0.39.2: catálogo de peças com aba "Todas as peças" (onde cada peça é usada, com link para o produto), busca
+  sem acento que vê os outros nomes (ex.: "montante" acha a coluna) e linha "Usada em" em cada cartão (também
+  no manual). Imagens guardadas por produto enquanto a janela está aberta.

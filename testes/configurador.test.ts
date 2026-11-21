@@ -36,6 +36,7 @@ import { PADROES_CODE128, enderecosParaEtiquetas, largurasCode128, simbolosCode1
 import { compararSolucoes } from '../src/solucoes.ts';
 import { ETAPAS_MONTAGEM, pecasPortaPaletes } from '../src/bim.ts';
 import { BANCO_PECAS, fichaDaClasse, fichasDoProduto } from '../src/bancoPecas.ts';
+import { fichaBate, semAcento } from '../src/catalogoPecasTela.ts';
 import { cronogramaMontagem, etapasMontagem, pecasDoProjeto, pecasPorEtapa, pecasPorEtapaCsv, prazoMontagem } from '../src/bimProdutos.ts';
 const ELEMENTOS_IFC = /^#\d+=IFC(?:COLUMN|BEAM|MEMBER|PLATE|RAILING|BUILDINGELEMENTPROXY|SLAB|COVERING)\(/gm;
 import { gerarIfc, realIfc, textoIfc } from '../src/ifc.ts';
@@ -2003,5 +2004,17 @@ describe('banco de peças', () => {
     expect(new Set(classes).size).toBe(classes.length);
     for (const f of BANCO_PECAS) expect(`${f.nome} ${[f.oQueE, f.funcao, f.ondeVai, f.comoMonta, f.cuidados].every((t) => t.length > 20) && f.produtos.length > 0}`).toBe(`${f.nome} true`);
     for (const p of ['portaPaletes', 'autoportante', 'driveIn', 'dinamico', 'pushBack', 'mezanino'] as const) expect(fichasDoProduto(p).length > 3).toBe(true);
+  });
+});
+
+describe('busca no catálogo de peças', () => {
+  it('acha pelos outros nomes e sem acento', () => {
+    const nomes = (b: string) => BANCO_PECAS.filter((f) => fichaBate(f, b)).map((f) => f.nome);
+    expect(nomes('montante').includes('Coluna')).toBe(true);
+    expect(nomes('parabolt').includes('Chumbador')).toBe(true);
+    expect(nomes('TRAVA DE SEGURANCA').includes('Trava de segurança da longarina')).toBe(true);
+    expect(nomes('').length).toBe(BANCO_PECAS.length);
+    expect(nomes('zzzz').length).toBe(0);
+    expect(semAcento('Tração Ç')).toBe('tracao c');
   });
 });

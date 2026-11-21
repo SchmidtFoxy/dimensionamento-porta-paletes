@@ -3,7 +3,7 @@
 
 import type { ClassePeca } from './bim.ts';
 import { pecasDoProjeto } from './bimProdutos.ts';
-import { type FichaPeca, PRODUTO_DIDATICO, fichasDoProduto } from './bancoPecas.ts';
+import { BANCO_PECAS, type FichaPeca, PRODUTO_DIDATICO, fichasDoProduto } from './bancoPecas.ts';
 import { PRODUTOS, type Produto, type RackConfig } from './modelo.ts';
 import { h } from './painel.ts';
 
@@ -34,8 +34,14 @@ export function usoNoProjeto(cfg: RackConfig): Map<ClassePeca, { quantidade: num
   return r;
 }
 
-/** Cartão de uma peça (tela e manual) */
-export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { quantidade: number; perfis: string[] }): HTMLElement {
+/** Texto sem acento e em minúsculas, para a busca */
+export const semAcento = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** A ficha bate com a busca (nome, outros nomes e textos) */
+export const fichaBate = (f: FichaPeca, busca: string): boolean => !busca.trim() || semAcento([f.nome, f.tambem ?? '', f.oQueE, f.funcao, f.ondeVai].join(' ')).includes(semAcento(busca.trim()));
+
+/** Cartão de uma peça (tela e manual); `irPara` deixa clicar no produto da lista "Usada em" */
+export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { quantidade: number; perfis: string[] }, irPara?: (p: Produto) => void): HTMLElement {
   const linha = (rotulo: string, texto: string) => h('p', {}, h('b', {}, `${rotulo} `), texto);
   return h(
     'article',
@@ -51,6 +57,12 @@ export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { qua
       linha('Onde vai:', f.ondeVai),
       linha('Como se monta:', f.comoMonta),
       linha('O que conferir:', f.cuidados),
+      h(
+        'p',
+        { class: 'rc-peca-onde' },
+        h('b', {}, 'Usada em: '),
+        ...f.produtos.flatMap((p, i) => [i ? ', ' : '', irPara ? h('button', { type: 'button', class: 'rc-link', onclick: () => irPara(p) }, PRODUTO_DIDATICO[p].nome) : PRODUTO_DIDATICO[p].nome]),
+      ),
       uso ? h('p', { class: 'rc-peca-uso' }, `Neste projeto: ${uso.quantidade.toLocaleString('pt-BR')} un.${uso.perfis.length ? ` · ${uso.perfis.slice(0, 4).join(', ')}${uso.perfis.length > 4 ? '…' : ''}` : ''}`) : null,
     ),
   );
@@ -58,29 +70,76 @@ export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { qua
 
 export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas): void {
   const cfg = api.atual();
-  let produto: Produto = cfg.produto;
+  let produto: Produto | 'todas' = cfg.produto;
+  let busca = '';
   const corpo = h('div', { class: 'rc-pecas-corpo' });
   const chips = h('div', { class: 'rc-inicio-prod-lista', role: 'tablist' });
+  const campoBusca = h('input', { type: 'search', class: 'rc-pecas-busca', placeholder: 'Buscar peça (ex.: montante, trava, roletes)…', 'aria-label': 'Buscar peça' }) as HTMLInputElement;
+  let imgsCache = new Map<string, Map<ClassePeca, string>>();
+  const irPara = (p: Produto) => {
+    produto = p;
+    desenhar();
+  };
+  campoBusca.addEventListener('input', () => {
+    busca = campoBusca.value;
+    filtrar();
+  });
+  /** Esconde os cartões que não batem com a busca, sem refazer as imagens */
+  const filtrar = (): void => {
+    for (const el of corpo.querySelectorAll<HTMLElement>('[data-ficha]')) {
+      const f = BANCO_PECAS[Number(el.dataset.ficha)];
+      el.hidden = !fichaBate(f, busca);
+    }
+    const vazio = corpo.querySelector<HTMLElement>('.rc-pecas-vazio');
+    if (vazio) vazio.hidden = !!corpo.querySelector('[data-ficha]:not([hidden])');
+  };
 
   const desenhar = (): void => {
     chips.replaceChildren(
-      ...PRODUTOS.map(([id, nome]) =>
-        h('button', { type: 'button', role: 'tab', class: `rc-inicio-prod${id === produto ? ' ativo' : ''}`, 'aria-selected': String(id === produto), onclick: () => ((produto = id as Produto), desenhar()) }, nome),
+      ...[...PRODUTOS.map(([id, nome]) => [id, nome] as [string, string]), ['todas', 'Todas as peças'] as [string, string]].map(([id, nome]) =>
+        h('button', { type: 'button', role: 'tab', class: `rc-inicio-prod${id === produto ? ' ativo' : ''}`, 'aria-selected': String(id === produto), onclick: () => ((produto = id as Produto | 'todas'), desenhar()) }, nome),
       ),
     );
+    const vazio = h('p', { class: 'rc-dica-txt rc-pecas-vazio', hidden: true }, 'Nenhuma peça com esse nome. Tente outro termo (a busca vê também os outros nomes da peça).');
+    if (produto === 'todas') {
+      // todas as peças, de todos os produtos: onde cada uma é usada (sem imagens, para ser rápido)
+      corpo.replaceChildren(
+        h('p', { class: 'rc-dica-txt' }, `${BANCO_PECAS.length} peças. Clique num produto em "Usada em" para ver a peça na estrutura dele.`),
+        h('div', { class: 'rc-pecas-lista rc-pecas-todas' }, ...BANCO_PECAS.map((f, i) => {
+          const c = cartaoPeca(f, undefined, undefined, irPara);
+          c.dataset.ficha = String(i);
+          c.querySelector('.rc-peca-img')?.remove();
+          return c;
+        })),
+        vazio,
+      );
+      filtrar();
+      return;
+    }
     const d = PRODUTO_DIDATICO[produto];
     const fichas = fichasDoProduto(produto);
     const base = comProduto(cfg, produto);
     const uso = usoNoProjeto(base);
     const lista = h('div', { class: 'rc-pecas-lista' }, h('p', { class: 'rc-dica-txt' }, 'Gerando as imagens…'));
+    const atual = produto;
     corpo.replaceChildren(
-      h('section', { class: 'rc-pecas-produto' }, h('h3', {}, d.nome), h('p', {}, d.texto), h('p', { class: 'rc-dica-txt' }, d.acesso), h('button', { type: 'button', class: 'rc-btn', onclick: () => api.manual(produto) }, '📘 Manual didático deste produto (imprimir / PDF)')),
+      h('section', { class: 'rc-pecas-produto' }, h('h3', {}, d.nome), h('p', {}, d.texto), h('p', { class: 'rc-dica-txt' }, d.acesso), h('button', { type: 'button', class: 'rc-btn', onclick: () => api.manual(atual) }, '📘 Manual didático deste produto (imprimir / PDF)')),
       lista,
+      vazio,
     );
-    // as imagens saem da vista 3D: deixa a janela aparecer antes
+    // as imagens saem da vista 3D (guardadas por produto enquanto a janela está aberta): deixa a janela aparecer antes
     setTimeout(() => {
-      const imgs = api.imagens(base, fichas.map((f) => f.classe).filter((c): c is ClassePeca => !!c));
-      lista.replaceChildren(...fichas.map((f) => cartaoPeca(f, f.classe ? imgs.get(f.classe) : undefined, f.classe ? uso.get(f.classe) : undefined)));
+      if (produto !== atual) return;
+      const imgs = imgsCache.get(atual) ?? api.imagens(base, fichas.map((f) => f.classe).filter((c): c is ClassePeca => !!c));
+      imgsCache.set(atual, imgs);
+      lista.replaceChildren(
+        ...fichas.map((f) => {
+          const c = cartaoPeca(f, f.classe ? imgs.get(f.classe) : undefined, f.classe ? uso.get(f.classe) : undefined, irPara);
+          c.dataset.ficha = String(BANCO_PECAS.indexOf(f));
+          return c;
+        }),
+      );
+      filtrar();
     }, 30);
   };
 
@@ -93,10 +152,14 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas): vo
       h('header', {}, h('h2', {}, 'Catálogo de peças'), h('span', { class: 'rc-espaco' }), h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Fechar', onclick: () => dlg.close() }, '✕')),
       h('p', { class: 'rc-dica-txt' }, 'Cada peça dos produtos: o que é, para que serve, onde vai e o que conferir. A imagem mostra a peça em destaque (rosa) na estrutura do projeto aberto. Material de referência para treinamento; perfis e medidas de cada obra vêm do projeto.'),
       chips,
+      campoBusca,
       corpo,
     ),
   );
-  dlg.addEventListener('close', () => dlg.remove());
+  dlg.addEventListener('close', () => {
+    imgsCache = new Map();
+    dlg.remove();
+  });
   raiz.append(dlg);
   dlg.showModal();
   desenhar();
