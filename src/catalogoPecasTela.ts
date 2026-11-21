@@ -92,8 +92,8 @@ export function galeria(f: FichaPeca, v: VistasPeca, inicio: keyof VistasPeca = 
   const abas: [keyof VistasPeca, string, string][] = (
     [
       ['isolada', 'Peça', 'A peça sozinha'],
-      ['sequencia', 'Na montagem', 'Com as peças que vêm antes dela, na ordem da montagem'],
-      ['produto', 'No produto', 'O produto inteiro, com um anel onde ela fica'],
+      ['sequencia', 'Montagem', 'Na montagem: com as peças que vêm antes dela, na ordem da montagem'],
+      ['produto', 'Produto', 'No produto: o produto inteiro, com um anel onde ela fica'],
     ] as [keyof VistasPeca, string, string][]
   ).filter(([k]) => v[k]);
   const i0 = Math.max(0, abas.findIndex(([k]) => k === inicio));
@@ -191,7 +191,39 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas, ini
     );
     const vazio = h('p', { class: 'rc-dica-txt rc-pecas-vazio', hidden: true }, 'Nenhuma peça com esse nome. Tente outro termo (a busca vê também os outros nomes da peça).');
     if (produto === 'todas') {
-      // todas as peças, de todos os produtos: onde cada uma é usada (sem imagens, para ser rápido)
+      // todas as peças, de todos os produtos: onde cada uma é usada; as imagens 3D vêm depois, produto a produto
+      const lista = h('div', { class: 'rc-pecas-lista rc-pecas-todas' }, ...BANCO_PECAS.map((f, i) => {
+        const c = cartaoPeca(f, undefined, undefined, irPara, api.banco);
+        c.dataset.ficha = String(i);
+        if (f.classe && api.vistas) c.querySelector('.rc-peca-img')?.replaceChildren('gerando a imagem…');
+        else c.querySelector('.rc-peca-img')?.remove();
+        return c;
+      }));
+      if (api.vistas)
+        setTimeout(() => {
+          if (produto !== 'todas') return;
+          let vistas = imgsCache.get('todas') as Map<ClassePeca, string | VistasPeca> | undefined;
+          if (!vistas) {
+            const novas = new Map<ClassePeca, string | VistasPeca>();
+            vistas = novas;
+            // cada peça no produto do projeto, quando é dele; senão no primeiro que a usa
+            const ordem = [cfg.produto, ...PRODUTOS.map(([id]) => id as Produto).filter((p) => p !== cfg.produto)];
+            for (const p of ordem) {
+              const classes = [...new Set(BANCO_PECAS.filter((f) => f.classe && f.produtos.includes(p) && !novas.has(f.classe)).map((f) => f.classe as ClassePeca))];
+              if (!classes.length) continue;
+              for (const [k, v] of api.vistas!(comProduto(cfg, p), classes)) novas.set(k, v);
+            }
+            imgsCache.set('todas', vistas);
+          }
+          for (const el of lista.querySelectorAll<HTMLElement>('[data-ficha]')) {
+            const f = BANCO_PECAS[Number(el.dataset.ficha)];
+            const v = f.classe ? vistas.get(f.classe) : undefined;
+            const velho = el.querySelector('.rc-peca-img');
+            if (!velho) continue;
+            if (v && typeof v === 'object' && (v.isolada || v.sequencia || v.produto)) velho.replaceWith(galeria(f, v));
+            else velho.remove();
+          }
+        }, 30);
       corpo.replaceChildren(
         h(
           'div',
@@ -199,12 +231,7 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas, ini
           h('p', { class: 'rc-dica-txt' }, `${BANCO_PECAS.length} peças. Clique num produto em "Usada em" para ver a peça na estrutura dele.`),
           h('button', { type: 'button', class: 'rc-btn', onclick: () => baixar(new TextEncoder().encode(bancoPecasCsv(cfg)), nomeArquivo(cfg, 'Banco de pecas', 'csv'), 'text/csv;charset=utf-8') }, '⬇ Planilha do banco de peças (CSV)'),
         ),
-        h('div', { class: 'rc-pecas-lista rc-pecas-todas' }, ...BANCO_PECAS.map((f, i) => {
-          const c = cartaoPeca(f, undefined, undefined, irPara, api.banco);
-          c.dataset.ficha = String(i);
-          c.querySelector('.rc-peca-img')?.remove();
-          return c;
-        })),
+        lista,
         vazio,
       );
       filtrar();

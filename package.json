@@ -1,7 +1,7 @@
 {
   "name": "dimensionamento-porta-paletes",
   "private": true,
-  "version": "0.44.6",
+  "version": "0.44.7",
   "type": "module",
   "scripts": {
     "dev": "node --disable-warning=ExperimentalWarning ferramentas/servidor.mjs --dev",

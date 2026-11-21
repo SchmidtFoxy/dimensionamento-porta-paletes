@@ -1189,7 +1189,7 @@ td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f2
 .mp-pecas .rc-peca-uso { color: #b84300; }
 
 .rc-pecas-busca { width: 100%; margin: 10px 0 2px; height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); font: inherit; }
-.rc-pecas-todas .rc-peca { grid-template-columns: 1fr; }
+
 .rc-peca-onde .rc-link { font: inherit; }
 .mp-pecas .rc-peca-onde { color: #333; }
 
@@ -1534,3 +1534,4 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
 @media (max-width: 560px) { .ca-quiz-ops { grid-template-columns: 1fr; } }
 .ca-quiz-img { display: block; width: 100%; max-height: 300px; object-fit: contain; margin: 0 0 12px; border-radius: 8px; background: #e9edf2; }
 .ca-revisar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 10px; }
+.rc-peca-galeria { min-width: 0; } .rc-peca-aba { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
