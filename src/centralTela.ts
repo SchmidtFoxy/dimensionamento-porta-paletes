@@ -14,15 +14,25 @@ import { icone, type NomeIcone } from './icones.ts';
 import { gerarPergunta, pecasComImagem, perguntaDeImagem } from './quiz.ts';
 
 const CHAVE_QUIZ = 'rack-configurador:quiz';
-function lerPlacar(): { acertos: number; total: number } {
+/** Placar do teste: acertos, total e as peças erradas (para revisar), do mais recente para o mais antigo */
+interface Placar {
+  acertos: number;
+  total: number;
+  erros: string[];
+}
+function lerPlacar(): Placar {
   try {
-    const p = JSON.parse(localStorage.getItem(CHAVE_QUIZ) ?? 'null') as { acertos?: unknown; total?: unknown } | null;
-    if (p && typeof p.acertos === 'number' && typeof p.total === 'number') return { acertos: p.acertos, total: p.total };
+    const p = JSON.parse(localStorage.getItem(CHAVE_QUIZ) ?? 'null') as { acertos?: unknown; total?: unknown; erros?: unknown } | null;
+    if (p && typeof p.acertos === 'number' && typeof p.total === 'number')
+      return { acertos: p.acertos, total: p.total, erros: Array.isArray(p.erros) ? p.erros.filter((x): x is string => typeof x === 'string') : [] };
   } catch {
     /* sem placar guardado */
   }
-  return { acertos: 0, total: 0 };
+  return { acertos: 0, total: 0, erros: [] };
 }
+
+/** O teste conta como feito na trilha: pelo menos 10 perguntas e 80% de acertos */
+const testeAprovado = (p: Placar) => p.total >= 10 && p.acertos / p.total >= 0.8;
 
 export interface ApiCentral {
   atual: () => RackConfig;
@@ -187,6 +197,7 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
               onclick: () => {
                 placar.acertos = 0;
                 placar.total = 0;
+                placar.erros = [];
                 gravarPlacar();
                 desenharPlacar();
               },
@@ -196,6 +207,18 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
         : null,
       ].filter((x): x is HTMLElement | string => !!x)),
     );
+  const revisarEl = h('div', { class: 'ca-revisar' });
+  const desenharRevisar = () => {
+    const nomes = placar.erros.slice(0, 8);
+    revisarEl.hidden = !nomes.length;
+    revisarEl.replaceChildren(
+      h('span', { class: 'rc-peca-onde-rot' }, 'Peças para revisar'),
+      ...nomes.map((n) => {
+        const f = BANCO_PECAS.find((x) => x.nome === n);
+        return f ? h('button', { type: 'button', class: 'rc-chip-prod', title: 'Abrir no banco de produtos', onclick: () => api.banco(idPaginaDaFicha(f)) }, n) : null;
+      }).filter((x): x is HTMLButtonElement => !!x),
+    );
+  };
   const gravarPlacar = () => {
     try {
       localStorage.setItem(CHAVE_QUIZ, JSON.stringify(placar));
@@ -238,9 +261,19 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
             respondida = true;
             const ok = i === p.certa;
             placar.total++;
-            if (ok) placar.acertos++;
+            if (ok) {
+              placar.acertos++;
+              placar.erros = placar.erros.filter((n) => n !== certa.nome);
+            } else placar.erros = [certa.nome, ...placar.erros.filter((n) => n !== certa.nome)].slice(0, 12);
             gravarPlacar();
             desenharPlacar();
+            desenharRevisar();
+            // 80% em 10 perguntas ou mais: o passo da trilha fica marcado
+            if (testeAprovado(placar) && !feitos.has('quiz')) {
+              feitos.add('quiz');
+              gravarTrilha(feitos);
+              desenharTrilha();
+            }
             botoes.forEach((b, k) => {
               b.classList.toggle('certa', k === p.certa);
               b.classList.toggle('errada', k === i && !ok);
@@ -274,6 +307,7 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
     );
   };
   desenharPlacar();
+  desenharRevisar();
   novaPergunta();
 
   const cartao = (ico: NomeIcone, titulo: string, texto: string, onclick: () => void, extra?: HTMLElement | null) =>
@@ -333,7 +367,7 @@ export function abrirCentral(raiz: HTMLElement, api: ApiCentral): void {
       ),
     ),
     secao('nomes', 'Glossário: os outros nomes', 'Clique numa peça para abrir a página dela no banco de produtos.', campo, lista),
-    secao('quiz', 'Teste o que aprendeu', 'Perguntas sobre as peças, geradas do banco de peças. O placar fica salvo neste navegador.', placarEl, caixaQuiz),
+    secao('quiz', 'Teste o que aprendeu', 'Perguntas sobre as peças, geradas do banco de peças. O placar fica salvo neste navegador; com 80% de acertos em 10 perguntas, o passo da trilha fica marcado.', placarEl, revisarEl, caixaQuiz),
     secao(
       'seguranca',
       'Segurança: o básico',

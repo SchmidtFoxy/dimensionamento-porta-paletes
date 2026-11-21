@@ -1533,3 +1533,4 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
 .ca-quiz-resultado .ca-acoes { margin-top: 8px; }
 @media (max-width: 560px) { .ca-quiz-ops { grid-template-columns: 1fr; } }
 .ca-quiz-img { display: block; width: 100%; max-height: 300px; object-fit: contain; margin: 0 0 12px; border-radius: 8px; background: #e9edf2; }
+.ca-revisar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin: 0 0 10px; }

@@ -433,3 +433,5 @@ e mezanino (estruturas diferentes).
   para o banco de produtos e placar salvo no navegador; novo passo na trilha.
 - v0.44.2: teste da central com perguntas de imagem (uma em cada três, quando há 3D): a peça em destaque na
   estrutura de verdade, no produto do projeto quando ela é dele; imagens guardadas enquanto a central está aberta.
+- v0.44.3: teste da central com "Peças para revisar" (as que errou, em chips que abrem o banco de produtos;
+  saem quando acerta) e o passo "Teste o que aprendeu" da trilha marcado sozinho com 80% em 10 perguntas.
