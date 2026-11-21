@@ -13,6 +13,8 @@ import { ITENS_PRECO, LIMITES, MODELOS_GALPAO, TIPOS_CARGA, especialDe, novoId, 
 export interface Ctx {
   readonly cfg: RackConfig;
   readonly planoSelId: string | null;
+  /** Aviso rápido no rodapé ("Desfazer (Ctrl+Z)." no texto vira botão) */
+  avisar?(texto: string): void;
   /** Aplica uma alteração na configuração. `redesenhar` reconstrói o painel da etapa. */
   alterar(fn: (c: RackConfig) => void, redesenhar?: boolean): void;
   selecionarPlano(id: string): void;

@@ -356,3 +356,8 @@ e mezanino (estruturas diferentes).
   no manual). Imagens guardadas por produto enquanto a janela está aberta.
 - v0.39.3: planilha do banco de peças (CSV, na aba "Todas as peças" do catálogo): cada peça com os outros
   nomes, onde é usada, os textos e quantas unidades o projeto aberto teria em cada produto.
+- v0.39.4: menu do módulo com "Espalhar para outros módulos" (cartões: esta posição em todos os blocos, bloco
+  inteiro, mesmo tipo, escolher os blocos com chips), dizendo quantos módulos cada um muda; dá para aplicar o
+  tipo direto ou selecionar para editar junto (troca os links "Editar junto" e o "Repetir nos outros blocos").
+  Túnel com opções: abrir até abaixo de um nível, o que fica e o que sai, passagem livre real, aviso sem
+  longarinas e "proteção recomendada" (protetor + bandeja no primeiro nível por cima); também na seleção de vários.

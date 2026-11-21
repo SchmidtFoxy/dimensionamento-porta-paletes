@@ -810,6 +810,7 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
 
   // ------------------------------------------------------------ contexto das etapas
   const ctx: Ctx = {
+    avisar,
     get cfg() {
       return cfg;
     },

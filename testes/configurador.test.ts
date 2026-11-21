@@ -10,6 +10,7 @@ import { catalogoAtual, definirCatalogo, perfilLongarina } from '../src/catalogo
 import { dadosChecklist, gerarChecklist, gerarDimensionamento, linhasDimensionamento } from '../src/documentos.ts';
 import { codificarProjeto, decodificarProjeto, projetoDoEndereco } from '../src/link.ts';
 import { ajustarModulo, pisoDaPosicao, trocarPiso, cargaDaPosicao, configPadrao, definirTipoModulo, normalizar, trocarCarga, type RackConfig } from '../src/modelo.ts';
+import { alvosEspalhar, copiarTipoPara } from '../src/menuModulo.ts';
 import { compararProjetos, excluirProjeto, guardarProjeto, listarProjetos } from '../src/projetos.ts';
 import { aplicarModeloGalpao, cenario } from '../src/cenario.ts';
 import { pecasCarga, pecasPalete, sorteio, tipoDaPosicao } from '../src/cargas.ts';
@@ -2028,5 +2029,25 @@ describe('planilha do banco de peças', () => {
     const coluna = linhas.find((l) => l.startsWith('Coluna;'))!;
     const n = Number(coluna.split(';').at(-6));
     expect(n > 0).toBe(true);
+  });
+});
+
+describe('espalhar o tipo de um módulo para outros', () => {
+  it('mesma posição em todos os blocos, bloco inteiro e blocos escolhidos', () => {
+    const c = configPadrao();
+    while (c.layout.blocos.length < 3) c.layout.blocos.push({ ...structuredClone(c.layout.blocos[0]), id: `b${c.layout.blocos.length}`, especiais: [] });
+    const nMods = c.layout.blocos[0].modulos;
+    const base = [{ bloco: 0, mod: 1 }];
+    expect(alvosEspalhar(c, base, 'posicao').length).toBe(2);
+    expect(alvosEspalhar(c, base, 'bloco').length).toBe(nMods - 1);
+    expect(JSON.stringify(alvosEspalhar(c, base, 'blocos', [2, 0, 2]))).toBe(JSON.stringify([{ bloco: 2, mod: 1 }]));
+    definirTipoModulo(c, c.layout.blocos[0], 1, 'tunel');
+    expect(copiarTipoPara(c, base[0], alvosEspalhar(c, base, 'posicao'))).toBe(2);
+    expect(c.layout.blocos.every((b) => b.especiais.some((e) => e.indice === 1 && e.tipo === 'tunel'))).toBe(true);
+    // de novo: nada muda
+    expect(copiarTipoPara(c, base[0], alvosEspalhar(c, base, 'posicao'))).toBe(0);
+    // um normal leva o normal (desfaz os túneis)
+    expect(copiarTipoPara(c, { bloco: 0, mod: 0 }, [{ bloco: 1, mod: 1 }])).toBe(1);
+    expect(c.layout.blocos[1].especiais.length).toBe(0);
   });
 });

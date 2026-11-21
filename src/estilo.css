@@ -1192,3 +1192,27 @@ td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f2
 .rc-pecas-todas .rc-peca { grid-template-columns: 1fr; }
 .rc-peca-onde .rc-link { font: inherit; }
 .mp-pecas .rc-peca-onde { color: #333; }
+
+/* ---------- espalhar para outros módulos e opções do túnel (v0.39.4) */
+.rc-espalhar { margin: 10px 0 4px; padding-top: 8px; border-top: 1px solid var(--borda); }
+.rc-espalhar h4, .rc-menu-tunel h4 { margin: 0 0 6px; font-size: 13px; }
+.rc-espalhar .rc-seg { margin-bottom: 8px; font-size: 12.5px; }
+.rc-espalhar-ops { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rc-espalhar-op { display: flex; gap: 8px; align-items: center; text-align: left; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); cursor: pointer; font: inherit; }
+.rc-espalhar-op i { font-style: normal; font-size: 18px; width: 22px; text-align: center; color: var(--destaque); }
+.rc-espalhar-op span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rc-espalhar-op b { font-size: 12.5px; font-weight: 600; }
+.rc-espalhar-op small { font-size: 11px; color: var(--texto-2); }
+.rc-espalhar-op:hover:not(:disabled) { border-color: var(--destaque); }
+.rc-espalhar-op.ativo { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.rc-espalhar-op:disabled { opacity: .5; cursor: default; }
+.rc-espalhar-blocos { margin-top: 8px; padding: 8px; border-radius: 8px; background: var(--fundo); border: 1px dashed var(--borda); }
+.rc-espalhar-blocos .rc-rotulo { font-size: 12px; color: var(--texto-2); }
+.rc-espalhar-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.rc-chip-bloco { min-width: 40px; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--borda); background: var(--cartao); color: var(--texto-2); cursor: pointer; font: inherit; font-size: 12px; }
+.rc-chip-bloco.ativo { background: var(--destaque); border-color: var(--destaque); color: #fff; }
+.rc-chip-bloco:disabled { cursor: default; opacity: .6; }
+.rc-espalhar-blocos .rc-acoes { display: flex; align-items: center; gap: 10px; margin: 0; }
+.rc-menu-tunel { margin: 0 0 6px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 210, 63, .08); border: 1px solid rgba(255, 210, 63, .35); }
+.rc-tunel-resumo { margin: 6px 0; padding-left: 18px; font-size: 12.5px; line-height: 1.45; }
+.rc-menu-tunel .rc-aviso-txt { color: #e0a800; font-size: 12.5px; margin: 4px 0; }

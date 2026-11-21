@@ -1,7 +1,7 @@
 // Menu flutuante de um módulo: tipo (normal, túnel ou especial) e a carga de cada nível.
 // É aberto ao clicar em um módulo na vista 3D, na planta baixa, na vista frontal ou na tira de módulos do painel.
 
-import { geometria, niveisDoModulo, planosDoVao } from './calculo.ts';
+import { geometria, niveisDoModulo, planosBaseDoVao, planosDoVao } from './calculo.ts';
 import { enderecamento } from './enderecos.ts';
 import {
   ALCANCES_CARGA,
@@ -51,20 +51,272 @@ export function mesmasPosicoes(cfg: RackConfig, mods: number[]): ModuloSeleciona
   return [...new Set(mods)].flatMap((mod) => cfg.layout.blocos.flatMap((b, bloco) => (mod < b.modulos ? [{ bloco, mod }] : [])));
 }
 
-/** Botões que ampliam a seleção para o bloco inteiro ou para a mesma posição em todos os blocos. */
-function atalhosSelecao(ctx: Ctx, base: ModuloSelecionado[], selecionar: (lista: ModuloSelecionado[]) => void): HTMLElement {
-  const unir = (extra: ModuloSelecionado[]) => {
-    const todos = [...base];
-    for (const x of extra) if (!todos.some((y) => y.bloco === x.bloco && y.mod === x.mod)) todos.push(x);
-    selecionar(todos);
+/** Para onde espalhar a partir de um ou mais módulos */
+export type DestinoEspalhar = 'bloco' | 'posicao' | 'tipo' | 'blocos';
+
+const mesmoModulo = (a: ModuloSelecionado, b: ModuloSelecionado) => a.bloco === b.bloco && a.mod === b.mod;
+
+/** Módulos que um destino atinge, sem repetir e sem os da base. `blocos` vale para o destino 'blocos'. */
+export function alvosEspalhar(cfg: RackConfig, base: ModuloSelecionado[], destino: DestinoEspalhar, blocos: number[] = []): ModuloSelecionado[] {
+  let r: ModuloSelecionado[];
+  if (destino === 'bloco') r = modulosDosBlocos(cfg, base.map((x) => x.bloco));
+  else if (destino === 'posicao') r = mesmasPosicoes(cfg, base.map((x) => x.mod));
+  else if (destino === 'tipo') {
+    const t = tiposDeModulo(cfg);
+    const codigos = new Set(base.map((x) => t.codigoDe(x.bloco, x.mod)));
+    r = modulosDosBlocos(cfg, cfg.layout.blocos.map((_, i) => i)).filter((x) => codigos.has(t.codigoDe(x.bloco, x.mod)));
+  } else r = [...new Set(blocos)].flatMap((b) => base.flatMap((x) => (x.mod < (cfg.layout.blocos[b]?.modulos ?? 0) ? [{ bloco: b, mod: x.mod }] : [])));
+  const out: ModuloSelecionado[] = [];
+  for (const x of r) if (!base.some((y) => mesmoModulo(x, y)) && !out.some((y) => mesmoModulo(x, y))) out.push(x);
+  return out;
+}
+
+/** Tipo do módulo como texto comparável (normal, túnel ou especial com vão, vão livre e níveis) */
+const assinaturaTipo = (cfg: RackConfig, m: ModuloSelecionado): string => {
+  const e = especialDe(cfg.layout.blocos[m.bloco], m.mod);
+  return e ? JSON.stringify([e.tipo, e.tipo === 'especial' ? [e.vao, e.semCarga, e.conjuntoId] : null]) : 'normal';
+};
+
+/** Copia o tipo do módulo de origem (normal, túnel ou especial, com vão, níveis e motivo) para os alvos; devolve quantos mudaram */
+export function copiarTipoPara(cfg: RackConfig, origem: ModuloSelecionado, alvos: ModuloSelecionado[]): number {
+  const o = especialDe(cfg.layout.blocos[origem.bloco], origem.mod);
+  const ref = assinaturaTipo(cfg, origem);
+  let n = 0;
+  for (const a of alvos) {
+    const b = cfg.layout.blocos[a.bloco];
+    if (!b || a.mod >= b.modulos || assinaturaTipo(cfg, a) === ref) continue;
+    b.especiais = b.especiais.filter((e) => e.indice !== a.mod);
+    if (o) b.especiais = [...b.especiais, { ...o, indice: a.mod }].sort((p, q) => p.indice - q.indice);
+    n++;
+  }
+  return n;
+}
+
+/** Modo lembrado entre aberturas: aplicar o tipo nos outros ou só selecioná-los para editar junto */
+let modoEspalhar: 'copiar' | 'selecionar' = 'copiar';
+/** Escolha de blocos aberta e blocos marcados */
+let escolhendoBlocos = false;
+let blocosEscolhidos = new Set<number>();
+
+const NOME_TIPO: Record<TipoModulo, string> = { normal: 'Normal', tunel: 'Túnel', especial: 'Especial' };
+const plural = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+
+/**
+ * "Espalhar para outros módulos": cartões com o bloco inteiro, a mesma posição em todos os blocos (o
+ * corredor de um túnel, por exemplo), o mesmo tipo no projeto e blocos escolhidos, cada um dizendo quantos
+ * módulos atinge. Num módulo só dá para aplicar o tipo dele direto nos outros ou selecioná-los para editar
+ * junto; com vários selecionados, amplia a seleção.
+ */
+function secaoEspalhar(ctx: Ctx, base: ModuloSelecionado[], redesenhar: () => void, selecionar?: (lista: ModuloSelecionado[]) => void): HTMLElement | null {
+  const cfg = ctx.cfg;
+  const sozinho = base.length === 1;
+  if (!sozinho && !selecionar) return null;
+  const modo: 'copiar' | 'selecionar' = !sozinho ? 'selecionar' : !selecionar ? 'copiar' : modoEspalhar;
+  const origem = base[0];
+  const e = sozinho ? especialDe(cfg.layout.blocos[origem.bloco], origem.mod) : undefined;
+  const nomeTipo = sozinho ? (e?.tipo === 'especial' ? `Especial (vão ${e.vao.toLocaleString('pt-BR')} mm${e.semCarga ? ', livre' : ''})` : NOME_TIPO[e?.tipo ?? 'normal']) : '';
+  const nBlocos = cfg.layout.blocos.length;
+  // o bloco de origem não se escolhe (já está nele)
+  for (const b of [...blocosEscolhidos]) if (b >= nBlocos || base.some((x) => x.bloco === b)) blocosEscolhidos.delete(b);
+
+  /** Alvos que de fato mudam: no modo copiar, os que ainda não têm esse tipo */
+  const efetivos = (alvos: ModuloSelecionado[]) => (modo === 'copiar' ? alvos.filter((a) => assinaturaTipo(cfg, a) !== assinaturaTipo(cfg, origem)) : alvos);
+  const agir = (alvos: ModuloSelecionado[]) => {
+    if (modo === 'selecionar') {
+      selecionar?.([...base, ...alvos]);
+      return;
+    }
+    let n = 0;
+    ctx.alterar((c) => (n = copiarTipoPara(c, origem, alvos)), true);
+    blocosEscolhidos = new Set();
+    ctx.avisar?.(`${nomeTipo} aplicado em ${plural(n, 'módulo', 'módulos')}. Desfazer (Ctrl+Z).`);
+    redesenhar();
   };
+  const sub = (alvos: ModuloSelecionado[], onde: string) => {
+    const n = efetivos(alvos).length;
+    if (n) return `${onde} · ${modo === 'copiar' ? '' : '+'}${plural(n, 'módulo', 'módulos')}`;
+    return alvos.length ? `${onde} · já ${alvos.length === 1 ? 'está' : 'estão'} assim` : `${onde} · nenhum outro`;
+  };
+  const opcao = (ico: string, titulo: string, alvos: ModuloSelecionado[], onde: string, dica: string) =>
+    h(
+      'button',
+      { type: 'button', class: 'rc-espalhar-op', disabled: !efetivos(alvos).length, title: dica, onclick: () => agir(efetivos(alvos)) },
+      h('i', { 'aria-hidden': 'true' }, ico),
+      h('span', {}, h('b', {}, titulo), h('small', {}, sub(alvos, onde))),
+    );
+
+  const posicoes = [...new Set(base.map((x) => x.mod + 1))].join(', ');
+  const codigos = tiposDeModulo(cfg);
+  const cods = [...new Set(base.map((x) => codigos.codigoDe(x.bloco, x.mod)))].filter(Boolean).join(', ');
+  const alvosEscolhidos = alvosEspalhar(cfg, base, 'blocos', [...blocosEscolhidos]);
+
+  const escolha = escolhendoBlocos && nBlocos > 1
+    ? h(
+        'div',
+        { class: 'rc-espalhar-blocos' },
+        h('span', { class: 'rc-rotulo' }, `Módulo ${posicoes} nos blocos:`),
+        h(
+          'div',
+          { class: 'rc-espalhar-chips' },
+          ...cfg.layout.blocos.map((b, i) => {
+            const proprio = base.some((x) => x.bloco === i);
+            const marcado = proprio || blocosEscolhidos.has(i);
+            return h(
+              'button',
+              {
+                type: 'button',
+                class: `rc-chip-bloco${marcado ? ' ativo' : ''}`,
+                'aria-pressed': marcado ? 'true' : 'false',
+                disabled: proprio || base.every((x) => x.mod >= b.modulos),
+                title: proprio ? 'Bloco de origem' : base.every((x) => x.mod >= b.modulos) ? 'Este bloco não tem essa posição' : `Bloco ${i + 1} (${b.modulos} módulos)`,
+                onclick: () => {
+                  if (blocosEscolhidos.has(i)) blocosEscolhidos.delete(i);
+                  else blocosEscolhidos.add(i);
+                  redesenhar();
+                },
+              },
+              `B${i + 1}`,
+            );
+          }),
+        ),
+        h(
+          'div',
+          { class: 'rc-acoes' },
+          h('button', { type: 'button', class: 'rc-link', onclick: () => ((blocosEscolhidos = new Set(cfg.layout.blocos.map((_, i) => i))), redesenhar()) }, 'todos'),
+          h('button', { type: 'button', class: 'rc-link', onclick: () => ((blocosEscolhidos = new Set()), redesenhar()) }, 'nenhum'),
+          h('span', { class: 'rc-espaco' }),
+          h(
+            'button',
+            { type: 'button', class: 'rc-btn primario', disabled: !efetivos(alvosEscolhidos).length, onclick: () => agir(efetivos(alvosEscolhidos)) },
+            efetivos(alvosEscolhidos).length ? `${modo === 'copiar' ? 'Aplicar' : 'Selecionar'} em ${plural(efetivos(alvosEscolhidos).length, 'módulo', 'módulos')}` : 'Marque os blocos',
+          ),
+        ),
+      )
+    : null;
+
   return h(
-    'div',
-    { class: 'rc-atalhos-sel' },
-    h('span', {}, 'Editar junto:'),
-    h('button', { type: 'button', class: 'rc-link', title: 'Seleciona todos os módulos do bloco', onclick: () => unir(modulosDosBlocos(ctx.cfg, base.map((x) => x.bloco))) }, 'o bloco inteiro'),
-    ctx.cfg.layout.blocos.length > 1 &&
-      h('button', { type: 'button', class: 'rc-link', title: 'Seleciona o módulo desta posição em todos os blocos (uma "coluna" da planta)', onclick: () => unir(mesmasPosicoes(ctx.cfg, base.map((x) => x.mod))) }, 'esta posição em todos os blocos'),
+    'section',
+    { class: 'rc-espalhar' },
+    h('h4', {}, sozinho ? 'Espalhar para outros módulos' : 'Ampliar a seleção'),
+    sozinho &&
+      selecionar &&
+      segmentado<'copiar' | 'selecionar'>(
+        [
+          ['copiar', `Aplicar "${NOME_TIPO[e?.tipo ?? 'normal']}" neles`],
+          ['selecionar', 'Selecionar para editar junto'],
+        ],
+        modo,
+        (v) => {
+          modoEspalhar = v;
+          redesenhar();
+        },
+      ),
+    h(
+      'div',
+      { class: 'rc-espalhar-ops' },
+      nBlocos > 1 && opcao('⇕', 'Esta posição em todos os blocos', alvosEspalhar(cfg, base, 'posicao'), `módulo ${posicoes} de cada bloco`, 'O módulo desta posição em todos os blocos: uma "coluna" da planta, como o corredor de passagem de um túnel'),
+      opcao('▦', 'O bloco inteiro', alvosEspalhar(cfg, base, 'bloco'), `bloco ${[...new Set(base.map((x) => x.bloco + 1))].join(', ')}`, 'Todos os módulos do bloco'),
+      modo === 'selecionar' && cods && opcao('◈', `Mesmo tipo (${cods})`, alvosEspalhar(cfg, base, 'tipo'), 'no projeto todo', 'Todos os módulos com o mesmo código da aba Módulos'),
+      nBlocos > 1 &&
+        h(
+          'button',
+          { type: 'button', class: `rc-espalhar-op${escolhendoBlocos ? ' ativo' : ''}`, 'aria-expanded': escolhendoBlocos ? 'true' : 'false', onclick: () => ((escolhendoBlocos = !escolhendoBlocos), redesenhar()) },
+          h('i', { 'aria-hidden': 'true' }, '☑'),
+          h('span', {}, h('b', {}, 'Escolher os blocos…'), h('small', {}, blocosEscolhidos.size ? `${plural(blocosEscolhidos.size, 'bloco marcado', 'blocos marcados')}` : 'só alguns blocos')),
+        ),
+    ),
+    escolha,
+    h('p', { class: 'rc-dica-txt' }, modo === 'copiar' ? `Leva o tipo deste módulo (${nomeTipo}) aos outros. Acessórios e cargas não mudam.` : 'Junta os módulos na seleção: o que mudar depois vale para todos.'),
+  );
+}
+
+/**
+ * Opções do túnel: altura livre (direto ou "até abaixo do nível X"), o que fica e o que sai, e a proteção
+ * recomendada (protetor nas colunas e bandeja no primeiro nível por cima da passagem).
+ */
+function secaoTunel(ctx: Ctx, mods: ModuloSelecionado[], redesenhar: () => void): HTMLElement | null {
+  const cfg = ctx.cfg;
+  const g = geometria(cfg);
+  const vao = (m: ModuloSelecionado) => g.fileiras.find((f) => f.bloco === m.bloco)?.vaos.find((x) => x.indice === m.mod);
+  const v = vao(mods[0]);
+  if (!v) return null;
+  const todos = planosBaseDoVao(cfg, v).filter((p) => p.altura <= v.altura);
+  const ficam = planosDoVao(cfg, v);
+  const saem = todos.filter((p) => !ficam.includes(p));
+  const hLong = (p: Plano) => perfilLongarina(p.longarinaId).h;
+  const livreReal = ficam.length ? ficam[0].altura - hLong(ficam[0]) : v.altura;
+  const [min, max] = LIMITES.alturaTunel;
+  const nivelAtual = todos.findIndex((p) => p.altura - hLong(p) === cfg.layout.alturaTunel);
+
+  const selNivel = h(
+    'select',
+    { 'aria-label': 'Abrir o túnel até abaixo do nível' },
+    ...(nivelAtual < 0 ? [h('option', { value: '', selected: true }, `Altura livre digitada (${cfg.layout.alturaTunel.toLocaleString('pt-BR')} mm)`)] : []),
+    ...todos.map((p, i) => {
+      const livre = p.altura - hLong(p);
+      return h('option', { value: String(livre), selected: i === nivelAtual, disabled: livre < min || livre > max }, `Abaixo do nível ${i + 1} · livre ${livre.toLocaleString('pt-BR')} mm${livre < min ? ' (baixo demais)' : ''}`);
+    }),
+  );
+  selNivel.addEventListener('change', () => {
+    if (!selNivel.value) return;
+    ctx.alterar((c) => (c.layout.alturaTunel = Number(selNivel.value)), true);
+    redesenhar();
+  });
+
+  const protegido = mods.every((m) => {
+    const b = cfg.layout.blocos[m.bloco];
+    const vv = vao(m);
+    const p1 = vv ? planosDoVao(cfg, vv)[0] : undefined;
+    return ajusteDe(cfg, b.id, m.mod)?.protetor === true && (!p1 || pisoDaPosicao(cfg, b.id, m.mod, p1.id) !== null);
+  });
+  const proteger = () => {
+    ctx.alterar((c) => {
+      const gg = geometria(c);
+      for (const m of mods) {
+        const b = c.layout.blocos[m.bloco];
+        if (!b || m.mod >= b.modulos) continue;
+        ajustarModulo(c, b.id, m.mod, (a) => (a.protetor = true));
+        const vv = gg.fileiras.find((f) => f.bloco === m.bloco)?.vaos.find((x) => x.indice === m.mod);
+        const p1 = vv ? planosDoVao(c, vv)[0] : undefined;
+        if (p1 && pisoDaPosicao(c, b.id, m.mod, p1.id) === null) trocarPiso(c, 'posicao', b.id, m.mod, p1.id, 'aramado');
+      }
+    }, true);
+    ctx.avisar?.(`Proteção aplicada em ${plural(mods.length, 'túnel', 'túneis')}. Desfazer (Ctrl+Z).`);
+    redesenhar();
+  };
+
+  return h(
+    'section',
+    { class: 'rc-menu-tunel' },
+    h('p', { class: 'rc-dica-txt' }, 'Passagem por baixo (pessoas, paleteira ou empilhadeira): saem os níveis abaixo da altura livre e os paletes do piso. A altura vale para todos os túneis do projeto.'),
+    h('label', { class: 'rc-campo' }, h('span', { class: 'rc-rotulo' }, 'Abrir até'), h('span', { class: 'rc-controle' }, selNivel)),
+    campoNumero(
+      'ou altura livre',
+      cfg.layout.alturaTunel,
+      LIMITES.alturaTunel,
+      (n, final) => {
+        ctx.alterar((c) => (c.layout.alturaTunel = n), final);
+        if (final) redesenhar();
+      },
+      { un: 'mm', passo: 50 },
+    ),
+    h(
+      'ul',
+      { class: 'rc-tunel-resumo' },
+      h('li', {}, ficam.length ? `Ficam ${plural(ficam.length, 'nível', 'níveis')} por cima (o primeiro a ${ficam[0].altura.toLocaleString('pt-BR')} mm).` : 'Nenhum nível fica por cima: o túnel fica só com as colunas.'),
+      h('li', {}, `Passagem livre real: ${livreReal.toLocaleString('pt-BR')} mm${ficam.length ? ' (até a parte de baixo da longarina)' : ''}.`),
+      h('li', {}, `Saem ${plural(saem.length, 'nível', 'níveis')}${cfg.palete.usarPiso ? ' e o piso' : ''} em cada túnel.`),
+    ),
+    !ficam.length && h('p', { class: 'rc-aviso-txt' }, 'Sem longarinas, as colunas do túnel ficam soltas na altura toda: baixe a altura livre ou ligue as colunas por cima.'),
+    h(
+      'div',
+      { class: 'rc-acoes' },
+      h(
+        'button',
+        { type: 'button', class: 'rc-btn', disabled: protegido, onclick: proteger, title: 'Protetor nas colunas do túnel e bandeja aramada no primeiro nível por cima da passagem (segura carga que escorregar)' },
+        protegido ? '🛡 Proteção aplicada' : '🛡 Aplicar proteção recomendada',
+      ),
+    ),
   );
 }
 
@@ -178,18 +430,6 @@ export function criarMenuModulo(ctx: Ctx, blocoIdx: number, mod: number, fechar:
         if (x) fn(x);
       });
 
-    const repetir = () => {
-      ctx.alterar((c) => {
-        const origem = especialDe(c.layout.blocos[blocoIdx], mod);
-        if (!origem) return;
-        c.layout.blocos.forEach((b, i) => {
-          if (i === blocoIdx || mod >= b.modulos) return;
-          b.especiais = [...b.especiais.filter((x) => x.indice !== mod), { ...origem }].sort((p, q) => p.indice - q.indice);
-        });
-      }, true);
-      desenhar();
-    };
-
     const filhos = [
       h(
         'header',
@@ -211,20 +451,15 @@ export function criarMenuModulo(ctx: Ctx, blocoIdx: number, mod: number, fechar:
           desenhar();
         },
       ),
-      tipo === 'tunel' && h('p', { class: 'rc-dica-txt' }, 'Passagem por baixo: ficam só os níveis acima da altura livre, sem paletes no piso.'),
-      tipo === 'tunel' &&
-        campoNumero('Altura livre (vale para todos os túneis)', ctx.cfg.layout.alturaTunel, LIMITES.alturaTunel, (v) => ctx.alterar((c) => (c.layout.alturaTunel = v)), { un: 'mm', passo: 50 }),
+      tipo === 'tunel' && secaoTunel(ctx, [{ bloco: blocoIdx, mod }], desenhar),
       tipo === 'especial' && e && campoNumero('Largura do vão', e.vao, LIMITES.vaoEspecial, (v) => mudar((x) => (x.vao = v)), { un: 'mm', passo: 50 }),
       tipo === 'especial' && e && campoCheck('Vão livre (sem longarinas nem paletes)', e.semCarga, (v) => mudar((x) => (x.semCarga = v))),
       tipo === 'especial' && e && !e.semCarga && secaoNiveisProprios(e),
       tipo !== 'normal' && e && campoTexto('Motivo', e.obs, (v) => mudar((x) => (x.obs = v)), 'ex.: pilar do cliente, hidrante'),
+      secaoEspalhar(ctx, [{ bloco: blocoIdx, mod }], desenhar, opcoes.selecionar),
       enderecoDoModulo(),
-      opcoes.selecionar && atalhosSelecao(ctx, [{ bloco: blocoIdx, mod }], opcoes.selecionar),
       secaoAjustes(ctx, [{ bloco: blocoIdx, mod }], desenhar),
       bloco.tipo === 'dupla' && tipo !== 'normal' && h('p', { class: 'rc-dica-txt' }, 'Em bloco duplo vale para as duas fileiras.'),
-      tipo !== 'normal' &&
-        ctx.cfg.layout.blocos.length > 1 &&
-        h('div', { class: 'rc-acoes' }, h('button', { type: 'button', class: 'rc-btn', onclick: repetir, title: 'Aplica o mesmo tipo ao módulo desta posição em todos os blocos' }, 'Repetir nos outros blocos')),
       ctx.cfg.palete.mostrar && secaoCarga(),
     ];
     el.replaceChildren(...filhos.filter((x): x is HTMLElement => x instanceof HTMLElement));
@@ -446,7 +681,6 @@ export function criarMenuVarios(ctx: Ctx, sel: () => ModuloSelecionado[], fechar
         h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Fechar', onclick: fechar }, '✕'),
       ),
       h('p', { class: 'rc-dica-txt' }, `Tipos: ${resumo || '—'}. Shift/Ctrl + clique marca e desmarca (na planta dá para arrastar um retângulo).`),
-      selecionar && atalhosSelecao(ctx, lista, selecionar),
       segmentado<TipoModulo>(
         [
           ['normal', 'Normal'],
@@ -456,6 +690,7 @@ export function criarMenuVarios(ctx: Ctx, sel: () => ModuloSelecionado[], fechar
         tipo,
         (v) => emTodos((c, s) => definirTipoModulo(c, c.layout.blocos[s.bloco], s.mod, v)),
       ),
+      tipo === 'tunel' && secaoTunel(ctx, lista, desenhar),
       todosEsp &&
         primeiro &&
         campoNumero('Largura do vão (todos)', primeiro.vao, LIMITES.vaoEspecial, (v, final) =>
@@ -509,6 +744,7 @@ export function criarMenuVarios(ctx: Ctx, sel: () => ModuloSelecionado[], fechar
           h('p', { class: 'rc-dica-txt' }, 'Para mudar altura, carga ou longarina, clique em um deles depois: o conjunto é o mesmo para todos.'),
         ),
       tipo === 'especial' || tipo === 'normal' || tipo === 'tunel' ? null : h('p', { class: 'rc-dica-txt' }, 'A seleção tem tipos diferentes: escolha um tipo acima para igualar.'),
+      secaoEspalhar(ctx, lista, desenhar, selecionar),
       secaoAjustes(ctx, lista, desenhar),
       h('div', { class: 'rc-acoes' }, h('button', { type: 'button', class: 'rc-btn', onclick: limpar }, 'Limpar seleção')),
     ];
