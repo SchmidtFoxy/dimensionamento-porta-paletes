@@ -5,6 +5,7 @@ import type { ClassePeca } from './bim.ts';
 import { pecasDoProjeto } from './bimProdutos.ts';
 import { BANCO_PECAS, type FichaPeca, PRODUTO_DIDATICO, fichasDoProduto } from './bancoPecas.ts';
 import { PRODUTOS, type Produto, type RackConfig } from './modelo.ts';
+import { baixar, nomeArquivo } from './documentos.ts';
 import { h } from './painel.ts';
 
 export interface ApiCatalogoPecas {
@@ -39,6 +40,39 @@ export const semAcento = (t: string): string => t.normalize('NFD').replace(/[\u0
 
 /** A ficha bate com a busca (nome, outros nomes e textos) */
 export const fichaBate = (f: FichaPeca, busca: string): boolean => !busca.trim() || semAcento([f.nome, f.tambem ?? '', f.oQueE, f.funcao, f.ondeVai].join(' ')).includes(semAcento(busca.trim()));
+
+/**
+ * Planilha do banco de peças (CSV, abre no Excel): cada peça com os outros nomes, onde é usada, os textos e
+ * quantas unidades o projeto aberto teria em cada produto (as outras configurações do projeto ficam).
+ */
+export function bancoPecasCsv(cfg: RackConfig): string {
+  const campo = (v: string | number) => {
+    const t = String(v);
+    return /[;"\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  const produtos = PRODUTOS.map(([id]) => id as Produto);
+  const usos = new Map(produtos.map((p) => [p, usoNoProjeto(comProduto(cfg, p))]));
+  const linhas = [
+    ['Peça', 'Também chamada de', 'Usada em', 'O que é', 'Para que serve', 'Onde vai', 'Como se monta', 'O que conferir', ...produtos.map((p) => `Neste projeto como ${PRODUTO_DIDATICO[p].nome} (un.)`)].map(campo).join(';'),
+  ];
+  for (const f of BANCO_PECAS)
+    linhas.push(
+      [
+        f.nome,
+        f.tambem ?? '',
+        f.produtos.map((p) => PRODUTO_DIDATICO[p].nome).join(', '),
+        f.oQueE,
+        f.funcao,
+        f.ondeVai,
+        f.comoMonta,
+        f.cuidados,
+        ...produtos.map((p) => (f.classe && f.produtos.includes(p) ? (usos.get(p)!.get(f.classe)?.quantidade ?? 0) : '')),
+      ]
+        .map(campo)
+        .join(';'),
+    );
+  return '﻿' + linhas.join('\r\n') + '\r\n';
+}
 
 /** Cartão de uma peça (tela e manual); `irPara` deixa clicar no produto da lista "Usada em" */
 export function cartaoPeca(f: FichaPeca, imagem: string | undefined, uso?: { quantidade: number; perfis: string[] }, irPara?: (p: Produto) => void): HTMLElement {
@@ -104,7 +138,12 @@ export function abrirCatalogoPecas(raiz: HTMLElement, api: ApiCatalogoPecas): vo
     if (produto === 'todas') {
       // todas as peças, de todos os produtos: onde cada uma é usada (sem imagens, para ser rápido)
       corpo.replaceChildren(
-        h('p', { class: 'rc-dica-txt' }, `${BANCO_PECAS.length} peças. Clique num produto em "Usada em" para ver a peça na estrutura dele.`),
+        h(
+          'div',
+          { class: 'rc-pecas-produto' },
+          h('p', { class: 'rc-dica-txt' }, `${BANCO_PECAS.length} peças. Clique num produto em "Usada em" para ver a peça na estrutura dele.`),
+          h('button', { type: 'button', class: 'rc-btn', onclick: () => baixar(new TextEncoder().encode(bancoPecasCsv(cfg)), nomeArquivo(cfg, 'Banco de pecas', 'csv'), 'text/csv;charset=utf-8') }, '⬇ Planilha do banco de peças (CSV)'),
+        ),
         h('div', { class: 'rc-pecas-lista rc-pecas-todas' }, ...BANCO_PECAS.map((f, i) => {
           const c = cartaoPeca(f, undefined, undefined, irPara);
           c.dataset.ficha = String(i);

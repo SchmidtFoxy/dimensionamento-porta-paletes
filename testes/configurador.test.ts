@@ -36,7 +36,7 @@ import { PADROES_CODE128, enderecosParaEtiquetas, largurasCode128, simbolosCode1
 import { compararSolucoes } from '../src/solucoes.ts';
 import { ETAPAS_MONTAGEM, pecasPortaPaletes } from '../src/bim.ts';
 import { BANCO_PECAS, fichaDaClasse, fichasDoProduto } from '../src/bancoPecas.ts';
-import { fichaBate, semAcento } from '../src/catalogoPecasTela.ts';
+import { bancoPecasCsv, fichaBate, semAcento } from '../src/catalogoPecasTela.ts';
 import { cronogramaMontagem, etapasMontagem, pecasDoProjeto, pecasPorEtapa, pecasPorEtapaCsv, prazoMontagem } from '../src/bimProdutos.ts';
 const ELEMENTOS_IFC = /^#\d+=IFC(?:COLUMN|BEAM|MEMBER|PLATE|RAILING|BUILDINGELEMENTPROXY|SLAB|COVERING)\(/gm;
 import { gerarIfc, realIfc, textoIfc } from '../src/ifc.ts';
@@ -2016,5 +2016,17 @@ describe('busca no catálogo de peças', () => {
     expect(nomes('').length).toBe(BANCO_PECAS.length);
     expect(nomes('zzzz').length).toBe(0);
     expect(semAcento('Tração Ç')).toBe('tracao c');
+  });
+});
+
+describe('planilha do banco de peças', () => {
+  it('uma linha por peça, com a quantidade do projeto em cada produto', () => {
+    const csv = bancoPecasCsv(configPadrao());
+    const linhas = csv.replace('﻿', '').trim().split('\r\n');
+    expect(linhas.length).toBe(BANCO_PECAS.length + 1);
+    expect(linhas[0].startsWith('Peça;Também chamada de;Usada em')).toBe(true);
+    const coluna = linhas.find((l) => l.startsWith('Coluna;'))!;
+    const n = Number(coluna.split(';').at(-6));
+    expect(n > 0).toBe(true);
   });
 });

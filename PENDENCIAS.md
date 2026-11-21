@@ -354,3 +354,5 @@ e mezanino (estruturas diferentes).
 - v0.39.2: catálogo de peças com aba "Todas as peças" (onde cada peça é usada, com link para o produto), busca
   sem acento que vê os outros nomes (ex.: "montante" acha a coluna) e linha "Usada em" em cada cartão (também
   no manual). Imagens guardadas por produto enquanto a janela está aberta.
+- v0.39.3: planilha do banco de peças (CSV, na aba "Todas as peças" do catálogo): cada peça com os outros
+  nomes, onde é usada, os textos e quantas unidades o projeto aberto teria em cada produto.
