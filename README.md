@@ -1,8 +1,10 @@
 # Dimensionamento de Porta-Paletes
 
-Configurador 3D de porta-paletes com assistente por etapas (câmera guiada), vistas frontal,
-lateral e planta baixa, pré-dimensionamento, quantitativos, calculador de módulos e geração do
-checklist (Word), da ficha de dimensionamento (Excel) e de um relatório para impressão/PDF.
+Configurador 3D de estruturas de armazenagem — porta-paletes seletivo, drive-in/drive-through,
+dinâmico, push back, autoportante e mezanino — com assistente por etapas (câmera guiada), vistas
+frontal, lateral e planta baixa, pré-dimensionamento, quantitativos, comparação de soluções para um
+espaço, modelo BIM (IFC 4), montagem em 3D etapa por etapa, manuais (montagem e técnico, PDF e
+Word), proposta comercial e os documentos de projeto (checklist, ficha Excel, DXF, listas em CSV).
 
 ## Usar
 
@@ -68,6 +70,14 @@ com extensão (`./calculo.ts`), só exportações nomeadas, sem import dinâmico
 | `src/compactacao.ts` | DEFLATE e ZIP próprios (documentos Word/Excel e link do projeto) |
 | `src/vistas2d.ts` | Vistas frontal, lateral e planta em SVG, com cotas e módulos clicáveis |
 | `src/painel.ts`, `src/menuModulo.ts` | Etapas do assistente, formulários e menu de tipo do módulo |
+| `src/driveIn.ts`, `src/fluxo.ts`, `src/mezanino.ts` | Drive-in, dinâmico/push back e mezanino: geometria, verificação, quantitativos e vistas (sem DOM) |
+| `src/etapasDriveIn.ts`, `src/etapasFluxo.ts`, `src/etapasMezanino.ts`, `src/etapaAutoportante.ts` | Etapas do assistente de cada produto |
+| `src/produtos.ts`, `src/relatorioDriveIn.ts` | Resumo comum dos produtos (para proposta, DXF, manual) e relatórios deles |
+| `src/bim.ts`, `src/bimProdutos.ts` | Peças uma a uma (posição, perfil, peso, etapa de montagem) — a mesma lista alimenta o 3D, o BIM, a montagem 3D, as peças por etapa e o prazo de montagem |
+| `src/ifc.ts` | Modelo BIM em IFC 4 (STEP), com seções reais, materiais, propriedades e conjuntos montados |
+| `src/solucoes.ts`, `src/solucoesTela.ts` | Comparar soluções para um espaço (posições, acesso, aço, prazo) |
+| `src/manualMontagem.ts`, `src/manualTecnico.ts`, `src/manualTecnicoWord.ts` | Manuais (imprimir/PDF e Word), com imagens 3D por etapa, peças por etapa e cronograma |
+| `src/tiposModulo.ts`, `src/revisoes.ts`, `src/inicio.ts`, `src/dxfDeSvg.ts` | Tipos de módulo (A01…), revisões do projeto, tela de início e DXF dos desenhos |
 | `src/app.ts` | `mount()` — ponto de entrada, independente de framework |
 | `testes/` | Testes automatizados (node:test) |
 | `ferramentas/` | Empacotador, servidor local e geradores do modelo Word do checklist e dos ícones |
@@ -100,7 +110,20 @@ ignorados. O resumo e o relatório mostram qual catálogo está em uso.
 - **Vistas em SVG** — botão "Baixar SVG" em cada vista 2D.
 - **Endereços do armazém (.csv)** — Rua-Prédio-Nível-Apartamento de cada posição (separador ;, abre no Excel).
 - **Imagem da vista 3D (.png)** — o ângulo da tela em alta resolução, com o nome do projeto e a data.
-- **Proposta comercial** — PDF (impressão) e Word, com 3D, implantação no galpão, planta e valores.
+- **Proposta comercial** — PDF (impressão) e Word, com 3D, implantação no galpão, planta, valores e
+  prazo de montagem de referência (equipe informada na janela da proposta).
+- **Manual de montagem e manual técnico** — PDF (impressão) e Word; trazem uma imagem 3D por etapa
+  da montagem, as peças de cada etapa, o prazo e o cronograma de referência.
+- **Planta para CAD (.dxf)** — planta e vistas em linhas, camadas por tipo de elemento.
+- **Modelo BIM (.ifc)** — IFC 4: cada peça como elemento (coluna, viga, contraventamento, placa,
+  laje, guarda-corpo, cobertura) com seção, material e `Pset_Configurador` (perfil, espessura,
+  comprimento, massa, etapa de montagem); quadros, linhas de colunas e escadas como `IfcElementAssembly`.
+  Não modela chumbadores, parafusos nem os acessórios das pistas.
+- **Lista de peças, peças por tipo de módulo e peças por etapa da montagem (.csv)**.
+- **Comparar soluções (Projeto → Comparar soluções…)** — tabela e folha impressa.
+
+O prazo de montagem é uma **referência para planejamento** (minutos × pessoa por peça em
+`MINUTOS_POR_PECA`, `src/bimProdutos.ts`); ajuste os valores à produtividade real da equipe.
 
 ## Publicar em uma VPS
 
