@@ -332,8 +332,8 @@ const rapCarga: Etapa = {
           h(
             'div',
             { class: 'rc-grade' },
-            campoNumero('Frente', pal.largura, LIMITES.paleteLargura, (v) => mudarERemontar(ctx, (c) => (c.palete.largura = v)), { un: 'mm', passo: 50 }),
-            campoNumero('Fundo', pal.profundidade, LIMITES.paleteProfundidade, (v) => mudarERemontar(ctx, (c) => (c.palete.profundidade = v)), { un: 'mm', passo: 50 }),
+            campoNumero('Frente', pal.largura / 1000, [LIMITES.paleteLargura[0] / 1000, LIMITES.paleteLargura[1] / 1000], (v) => mudarERemontar(ctx, (c) => (c.palete.largura = Math.round(v * 1000))), { un: 'm', passo: 0.05 }),
+            campoNumero('Fundo', pal.profundidade / 1000, [LIMITES.paleteProfundidade[0] / 1000, LIMITES.paleteProfundidade[1] / 1000], (v) => mudarERemontar(ctx, (c) => (c.palete.profundidade = Math.round(v * 1000))), { un: 'm', passo: 0.05 }),
           ),
       ),
       secao(
