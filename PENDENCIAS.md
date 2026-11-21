@@ -438,3 +438,4 @@ e mezanino (estruturas diferentes).
 - v0.44.4: imagens 3D dos produtos da tela de início guardadas no navegador (por versão, ~270 KB): da segunda
   vez em diante a tela abre com as imagens na hora, sem refazer o 3D.
 - v0.44.5: tour guiado (o completo e o de cada produto) com um passo apontando o botão Aprender.
+- v0.44.6: atalhos de teclado com os do banco de produtos (setas, PgUp/PgDn, Home/End e Enter na busca).

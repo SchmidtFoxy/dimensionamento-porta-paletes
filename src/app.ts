@@ -1828,6 +1828,8 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
       ['Esc', 'Fecha menus e janelas; sai de Andar, Dirigir, da apresentação e da montagem'],
       ['← / →', 'Tour: passo anterior / próximo'],
       ['Espaço · ← / → · Esc', 'Montagem 3D: pausa ou continua · etapa anterior / próxima · sai'],
+      ['← / → · PgUp / PgDn · Home / End', 'Banco de produtos: página anterior / próxima · primeira / última'],
+      ['Enter (na busca)', 'Banco de produtos: vai à primeira peça encontrada'],
     ];
     const dlg = h(
       'dialog',
