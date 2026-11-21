@@ -25,6 +25,7 @@ import { CONSTANTES_CALCULO, resistenciaColuna, verificarLongarina } from './cal
 import { ACOS, aco, perfilColuna, perfilLongarina, type PerfilColuna, type PerfilLongarina } from './catalogo.ts';
 import type { Produto, RackConfig } from './modelo.ts';
 import { h } from './painel.ts';
+import { icone } from './icones.ts';
 import { galeria, semAcento, type VistasPeca } from './catalogoPecasTela.ts';
 
 // ---------------------------------------------------------------- desenho técnico (SVG)
@@ -442,7 +443,7 @@ function paginaCapa(paginas: PaginaBanco[], irPara: (id: string) => void): HTMLE
       h('li', {}, h('b', {}, '← →'), ' passam as páginas (teclado ou botões); o sumário ao lado leva direto a qualquer peça.'),
       h('li', {}, h('b', {}, 'Colunas e longarinas'), ' têm uma página por perfil: troque a chapa (#) e os desenhos, o peso e a capacidade são refeitos.'),
       h('li', {}, h('b', {}, 'Números'), ' usam o projeto aberto como referência (vão, altura, aço, travamento). O catálogo embutido é de exemplo.'),
-      h('li', {}, h('b', {}, '🖨 Imprimir'), ' gera o livro inteiro (ou salve como PDF) para treinamento.'),
+      h('li', {}, h('b', {}, 'Imprimir'), ' gera o livro inteiro (ou salve como PDF) para treinamento.'),
     ),
     h(
       'div',
@@ -665,10 +666,10 @@ export function abrirBancoProdutos(raiz: HTMLElement, api: ApiBancoProdutos, ini
       h(
         'header',
         { class: 'bp-topo' },
-        h('h2', {}, '📚 Banco de produtos'),
+        h('h2', { class: 'ca-titulo' }, icone('livro'), 'Banco de produtos'),
         h('span', { class: 'rc-dica-txt' }, 'todas as peças, de todos os produtos'),
         h('span', { class: 'rc-espaco' }),
-        h('button', { type: 'button', class: 'rc-btn', onclick: imprimir, title: 'Imprime o livro inteiro (ou salve como PDF)' }, '🖨 Imprimir'),
+        h('button', { type: 'button', class: 'rc-btn', onclick: imprimir, title: 'Imprime o livro inteiro (ou salve como PDF)' }, 'Imprimir'),
         h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Fechar', onclick: () => dlg.close() }, '✕'),
       ),
       h('div', { class: 'bp-meio' }, lateral, h('div', { class: 'bp-folhas' }, btnAnt, palco, btnProx)),

@@ -126,9 +126,9 @@ function secaoTipo3d(codigo: string, foco: NonNullable<AcoesMenuTipo['foco']>, r
     h(
       'div',
       { class: 'rc-tipo-3d-botoes' },
-      h('button', { type: 'button', class: `rc-btn${ativo && !isolado ? ' primario' : ''}`, 'aria-pressed': String(ativo && !isolado), onclick: () => (foco.definir(ativo && !isolado ? null : [codigo], false), redesenhar()) }, '✨ Destacar'),
-      h('button', { type: 'button', class: `rc-btn${isolado ? ' primario' : ''}`, 'aria-pressed': String(isolado), onclick: () => (foco.definir(isolado ? null : [codigo], !isolado), redesenhar()), title: 'Esconde o resto da estrutura, as cargas e os acessórios dos outros módulos' }, '👁 Só eles'),
-      h('button', { type: 'button', class: 'rc-btn', onclick: () => ir(null), title: 'Câmera até todos os módulos deste tipo' }, '🎯 Levar até eles'),
+      h('button', { type: 'button', class: `rc-btn${ativo && !isolado ? ' primario' : ''}`, 'aria-pressed': String(ativo && !isolado), onclick: () => (foco.definir(ativo && !isolado ? null : [codigo], false), redesenhar()) }, 'Destacar'),
+      h('button', { type: 'button', class: `rc-btn${isolado ? ' primario' : ''}`, 'aria-pressed': String(isolado), onclick: () => (foco.definir(isolado ? null : [codigo], !isolado), redesenhar()), title: 'Esconde o resto da estrutura, as cargas e os acessórios dos outros módulos' }, 'Só eles'),
+      h('button', { type: 'button', class: 'rc-btn', onclick: () => ir(null), title: 'Câmera até todos os módulos deste tipo' }, 'Levar até eles'),
     ),
     total > 1
       ? h(
@@ -159,8 +159,8 @@ export function criarMenuTipo(ctx: Ctx, codigo: string, acoes: AcoesMenuTipo): H
       h(
         'div',
         { class: 'rc-tipo-acoes' },
-        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.ver(codigo) }, `📐 Ver só o ${codigo} nas vistas frontal e lateral`),
-        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.selecionar(mods), title: 'Marca todos os módulos deste tipo; o menu de vários muda tipo, vão, níveis e acessórios de todos' }, `☐ Selecionar ${mods.length === 1 ? 'o módulo' : `os ${mods.length} módulos`} ${codigo} (editar juntos)`),
+        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.ver(codigo) }, `Ver só o ${codigo} nas vistas frontal e lateral`),
+        h('button', { type: 'button', class: 'rc-btn', onclick: () => acoes.selecionar(mods), title: 'Marca todos os módulos deste tipo; o menu de vários muda tipo, vão, níveis e acessórios de todos' }, `Selecionar ${mods.length === 1 ? 'o módulo' : `os ${mods.length} módulos`} ${codigo} (editar juntos)`),
       ),
       ...(acoes.foco ? [secaoTipo3d(codigo, acoes.foco, desenhar, mods.length)] : []),
       secaoVirarTipo(ctx, mods, () => acoes.fechar(), 'Trocar todos para outro tipo:') ?? h('p', { class: 'rc-dica-txt' }, 'Só existe este tipo no projeto.'),

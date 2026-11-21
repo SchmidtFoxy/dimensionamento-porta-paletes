@@ -1243,9 +1243,9 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
     elFocoTipo.hidden = !f || vista !== '3d';
     if (!f) return;
     elFocoTipo.replaceChildren(
-      h('span', {}, '✨ ', h('b', {}, f.codigos.join(', ')), f.isolar ? ' sozinho(s)' : ' em destaque'),
+      h('span', {}, h('b', {}, f.codigos.join(', ')), f.isolar ? ' sozinho(s)' : ' em destaque'),
       h('button', { type: 'button', class: 'rc-btn rc-btn-mini', onclick: () => (cena?.definirFocoTipo({ ...f, isolar: !f.isolar }), chipFocoTipo()) }, f.isolar ? 'Mostrar o resto' : 'Só eles'),
-      h('button', { type: 'button', class: 'rc-btn rc-btn-mini', onclick: () => cena?.irParaTipo(f.codigos) }, '🎯 Levar até eles'),
+      h('button', { type: 'button', class: 'rc-btn rc-btn-mini', onclick: () => cena?.irParaTipo(f.codigos) }, 'Levar até eles'),
       h('button', { type: 'button', class: 'rc-icone neutro', 'aria-label': 'Desligar o destaque', onclick: () => (cena?.definirFocoTipo(null), chipFocoTipo()) }, '✕'),
     );
   }
