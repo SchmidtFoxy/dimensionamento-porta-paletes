@@ -411,3 +411,5 @@ e mezanino (estruturas diferentes).
   medidas em metros (área, recuo, corredor, sobras, cotas e escala da planta).
 - v0.43.1: o histórico do desfazer/refazer fica também na sessão da aba (até 40 passos): recarregar a página
   (F5) não perde mais o Ctrl+Z. Some ao fechar a aba.
+- v0.43.2: modo rápido com blocos à mão avisa (no passo 3 e no resumo final) quando os blocos não cabem no
+  galpão do passo 1 com corredores, docas e picking, dizendo para quanto a planta ampliou o galpão.

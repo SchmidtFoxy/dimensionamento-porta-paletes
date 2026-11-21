@@ -5,7 +5,7 @@
 import { quantitativos, verificar } from './calculo.ts';
 import { aplicarModeloGalpao, cenario } from './cenario.ts';
 import { LIMITES, MODELOS_GALPAO, TIPOS_CARGA, novoId, type ModeloGalpao, type RackConfig, type TipoCarga } from './modelo.ts';
-import { type ResultadoMontagem, definirAreaEstrutura, montarArmazem, niveisPeloPeDireito } from './montagem.ts';
+import { type ResultadoMontagem, avisoGalpaoPequeno, definirAreaEstrutura, montarArmazem, niveisPeloPeDireito } from './montagem.ts';
 import { type Ctx, type Etapa, campoCheck, campoNumero, h, segmentado } from './painel.ts';
 import { fileirasNaLargura, plantaParaCena, svgPlantaGalpao } from './plantaGalpao.ts';
 import { lerDxf } from './dxf.ts';
@@ -442,6 +442,7 @@ function secaoBlocos(ctx: Ctx): HTMLElement {
       ctx.abrirCalculadorRapido && h('button', { type: 'button', class: 'rc-btn', title: 'Calcula os blocos que cabem numa área (medidas em metros, planta do cliente e obstáculos)', onclick: () => ctx.abrirCalculadorRapido!() }, 'Calcular pela área (calculador de módulos)…'),
     ),
     h('p', { class: 'rc-nota' }, `${q.posicoesPalete.toLocaleString('pt-BR')} posições-palete · ${q.fileiras} fileira(s) · ${q.modulosTotal} módulos. Corredor de ${metros(cfg.layout.corredor)} m entre os blocos.`),
+    cfg.cenario.galpao && cenario(cfg).ampliado ? h('p', { class: 'rc-aviso-txt rc-aviso-galpao' }, '⚠ ' + avisoGalpaoPequeno(cfg)) : null,
     h('p', { class: 'rc-dica-txt' }, 'Nesta opção a estrutura fica como você montar: o galpão do passo 1 só aparece em volta, sem refazer os blocos.'),
   );
 }

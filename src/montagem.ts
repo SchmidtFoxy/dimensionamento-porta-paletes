@@ -32,6 +32,13 @@ export function niveisPeloPeDireito(cfg: RackConfig): number[] {
   return Array.from({ length: n }, (_, k) => passo * (k + 1));
 }
 
+/** Texto do aviso: os blocos montados à mão não cabem no galpão informado (a planta aumenta o galpão) */
+export function avisoGalpaoPequeno(cfg: RackConfig): string {
+  const cen = cenario(cfg);
+  const m = (v: number) => (v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return `Os blocos não cabem no galpão de ${m(cfg.galpao.comprimento)} × ${m(cfg.galpao.largura)} m com os corredores, as docas e o picking: a planta mostra o galpão ampliado para ${m(cen.medidas.x)} × ${m(cen.medidas.z)} m. Tire módulos ou blocos, ou aumente o galpão no passo 1.`;
+}
+
 export function montarArmazem(cfg: RackConfig): ResultadoMontagem {
   const avisos: string[] = [];
   const pal = cfg.palete;
@@ -57,6 +64,8 @@ export function montarArmazem(cfg: RackConfig): ResultadoMontagem {
   // blocos montados pela pessoa: ficam como estão (o galpão do passo 1 não refaz o arranjo)
   if (cfg.rapido.objetivo === 'blocos') {
     if (!cfg.layout.blocos.length) cfg.layout.blocos = [{ id: novoId(), tipo: 'simples', modulos: 4, especiais: [], corredorApos: null }];
+    const cen = cenario(cfg);
+    if (cfg.cenario.galpao && cen.ativo && cen.ampliado) avisos.push(avisoGalpaoPequeno(cfg));
   } else if (!encaixarNoGalpao(cfg, cfg.rapido.arranjo)) {
     avisos.push('O galpão é pequeno demais para a estrutura com este palete. Aumente as medidas ou diminua a área das docas e do picking.');
     return { ok: false, posicoes: 0, niveis: alturas.length, avisos };

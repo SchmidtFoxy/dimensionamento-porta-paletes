@@ -2151,3 +2151,16 @@ describe('modo rápido com os blocos montados à mão', () => {
     expect(c.layout.blocos.length > 1).toBe(true);
   });
 });
+
+describe('blocos à mão maiores que o galpão', () => {
+  it('a montagem avisa que o galpão foi ampliado', () => {
+    const c = configPadrao();
+    c.galpao.comprimento = 10000;
+    c.galpao.largura = 10000;
+    c.cenario.galpao = true;
+    c.layout.blocos = [{ id: 'b1', tipo: 'simples', modulos: 20, especiais: [], corredorApos: null }];
+    c.rapido.objetivo = 'blocos';
+    const r = montarArmazem(c);
+    expect(r.avisos.some((a) => a.includes('não cabem no galpão'))).toBe(true);
+  });
+});

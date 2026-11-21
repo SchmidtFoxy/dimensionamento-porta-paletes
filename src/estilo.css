@@ -1486,3 +1486,4 @@ button.rc-chip-prod:hover { border-color: var(--destaque); color: var(--destaque
 .rc-bloco-rapido .rc-seg { margin: 0; }
 .rc-bloco-rapido .rc-campo { margin: 0; }
 @media (max-width: 560px) { .rc-bloco-rapido { grid-template-columns: 1fr auto; } .rc-bloco-rapido .rc-seg { grid-column: 1 / -1; } }
+.rc-aviso-galpao { padding: 8px 10px; border-radius: 8px; background: rgba(224, 168, 0, .12); border: 1px solid rgba(224, 168, 0, .45); color: var(--texto); font-size: 13px; }
