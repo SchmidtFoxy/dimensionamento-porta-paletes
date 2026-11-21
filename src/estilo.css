@@ -1392,3 +1392,10 @@ td.mt-crono-barra i { position: absolute; top: 4px; bottom: 4px; background: #f2
 .rc-tipo-3d-n { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; color: var(--texto); font-weight: 600; }
 .rc-foco-tipo { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 6; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 999px; background: var(--painel); border: 1px solid #5ad1ff; box-shadow: 0 6px 24px rgba(0,0,0,.35); font-size: 13px; white-space: nowrap; }
 .rc-foco-tipo b { color: #5ad1ff; }
+
+/* ---------- vidro: listas dos menus Documentos e Projeto mais foscas (v0.41.2). Dentro do topo (que já tem
+   backdrop-filter) o desfoque da lista não pega o que está atrás da página, então ela fica quase opaca. */
+.rc-vidro .rc-menu-itens { background: rgba(28, 33, 44, 0.9); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.rc-vidro.tema-claro .rc-menu-itens { background: rgba(255, 255, 255, 0.9); box-shadow: 0 16px 44px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9); }
+.rc-vidro .rc-menu-mod { background: rgba(28, 33, 44, 0.84); }
+.rc-vidro.tema-claro .rc-menu-mod { background: rgba(255, 255, 255, 0.84); }

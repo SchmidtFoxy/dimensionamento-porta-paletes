@@ -556,6 +556,18 @@ export function mount(raiz: HTMLElement, opcoes: OpcoesMount = {}): Instancia {
         }),
       ),
     );
+    // a lista abre alinhada à direita do botão; se o botão estiver na esquerda (topo quebrado em duas
+    // linhas) ela sairia da tela: então alinha à esquerda
+    det.addEventListener('toggle', () => {
+      const lista = det.querySelector<HTMLElement>('.rc-menu-itens')!;
+      lista.style.left = '';
+      lista.style.right = '';
+      if (!det.open) return;
+      if (lista.getBoundingClientRect().left < 8) {
+        lista.style.left = '0';
+        lista.style.right = 'auto';
+      }
+    });
     return det;
   }
 

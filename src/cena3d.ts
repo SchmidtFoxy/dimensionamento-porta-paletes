@@ -1218,11 +1218,16 @@ export class Cena3D {
     const cargaMax = Math.max(0, ...todosPlanos(cfg).map((p) => p.carga));
     // nas imagens geradas para os documentos (montagem, catálogo) as placas das ruas atrapalham
     const semPlacas = !!(this.montagem?.destacar || this.montagem?.realceClasse);
-    if (!semPlacas) for (const r of this.enderecos.ruas) {
+    // isolando um tipo: só as placas dos corredores junto dos módulos que aparecem
+    const corredorMax = Math.max(cfg.layout.corredor, ...cfg.layout.blocos.map((b) => b.corredorApos ?? 0));
+    const ruaVisivel = (z: number) => !isolar || caixasFoco.some((c) => z >= oz + c.z0 - corredorMax && z <= oz + c.z1 + corredorMax);
+    if (!semPlacas) for (const r of this.enderecos.ruas.filter((x) => ruaVisivel(x.z))) {
       const texto = `RUA ${String(r.numero).padStart(2, '0')}`;
-      for (const x of [r.x0 - 1200, r.x1 + 1200]) this.rotuloEm(texto, [x * MM, H * MM + 0.9, r.z * MM], 3.5);
+      // isolando: a placa fica em cima dos módulos que aparecem, não nas pontas do corredor
+      const xs = isolar ? [...new Set(caixasFoco.filter((c) => r.z >= oz + c.z0 - corredorMax && r.z <= oz + c.z1 + corredorMax).map((c) => ox + (c.x0 + c.x1) / 2))] : [r.x0 - 1200, r.x1 + 1200];
+      for (const x of xs) this.rotuloEm(texto, [x * MM, H * MM + 0.9, r.z * MM], 3.5);
       // placa de capacidade (NBR 15524): carga máxima por nível de cada módulo
-      if (cargaMax) for (const x of [r.x0 - 1200, r.x1 + 1200]) this.rotuloEm(`MÁX. ${cargaMax.toLocaleString('pt-BR')} kg/nível`, [x * MM, H * MM + 0.42, r.z * MM], 2.6);
+      if (cargaMax) for (const x of xs) this.rotuloEm(`MÁX. ${cargaMax.toLocaleString('pt-BR')} kg/nível`, [x * MM, H * MM + 0.42, r.z * MM], 2.6);
     }
 
     // autoportante: cobertura e fechamento apoiados na própria estrutura

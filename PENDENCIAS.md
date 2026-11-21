@@ -387,3 +387,7 @@ e mezanino (estruturas diferentes).
   "No 3D": ✨ Destacar (caixa translúcida e contorno nos módulos dele), 👁 Só eles (esconde o resto da
   estrutura, as cargas e os acessórios dos outros), 🎯 Levar até eles (câmera enquadra todos) e "um por um"
   (◀ 2/9 ▶, a câmera vai de módulo em módulo). Aviso no 3D com o tipo em foco para alternar ou desligar.
+- v0.41.2: modo vidro com as listas dos menus Documentos e Projeto foscas (quase opacas: dentro do topo o
+  desfoque não pega o fundo da página) e o menu do módulo um pouco mais opaco; a lista abre alinhada à esquerda
+  quando o topo quebra em duas linhas (antes saía da tela). "Só eles" de um tipo no 3D mostra só as placas das
+  ruas junto dos módulos que aparecem, em cima deles.
