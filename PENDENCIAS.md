@@ -445,3 +445,7 @@ e mezanino (estruturas diferentes).
 - v0.44.8: imagens do catálogo, do banco de produtos, do manual didático e do teste feitas numa cópia do projeto
   com os acessórios opcionais ligados (limitador de fundo, piso no 1º módulo, tela no 2º; paraImagens): piso
   do nível, tela de fundo e limitador agora têm imagem. As quantidades seguem as do projeto.
+- v0.44.9: abertura no celular com internet lenta: fundo escuro e "Carregando o configurador…" desde o primeiro
+  byte (antes ficava branco até a página chegar inteira); a animação de abertura só sai depois que o configurador
+  está montado (não sobra tela vazia); catalogo.json espera no máximo 2,5 s; o service worker abre a cópia
+  guardada se a rede não responder em 3,5 s e atualiza por trás para a próxima vez.

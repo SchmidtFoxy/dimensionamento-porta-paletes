@@ -30,7 +30,8 @@ const SVG = `
 const CSS = `
 .rc-abertura { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; align-content: center; gap: 22px;
   background: radial-gradient(80% 60% at 50% 45%, #1a2540, #0b0f18 70%); color: #e8ecf2; font: 600 17px/1.3 "Segoe UI", system-ui, sans-serif;
-  animation: ab-sair .45s ease-in 2.1s forwards; }
+}
+.rc-abertura.sair { animation: ab-sair .45s ease-in forwards; }
 .rc-abertura svg { width: min(46vmin, 260px); height: auto; filter: drop-shadow(0 18px 40px rgba(0,0,0,.55)); animation: ab-pulso .5s ease-out 1.65s; }
 .rc-abertura span { letter-spacing: .02em; opacity: 0; animation: ab-aparecer .5s ease-out 1.35s forwards; }
 .rc-abertura .ab-placa { transform-box: fill-box; transform-origin: center; animation: ab-placa .45s cubic-bezier(.2,1.3,.4,1) both; }
@@ -47,9 +48,16 @@ const CSS = `
 @keyframes ab-sair { to { opacity: 0; transform: scale(1.08); visibility: hidden; } }
 `;
 
-/** Mostra a abertura por cima da página e a remove sozinha ao terminar. */
+/** Fecha a abertura (só depois que a animação terminou); null quando não há abertura na tela */
+let fechar: (() => void) | null = null;
+
+/**
+ * Mostra a abertura por cima da página. Ela só sai quando o configurador está montado
+ * (fecharAbertura) e a animação já rodou: com internet lenta, a tela não pisca vazia entre uma e outro.
+ */
 export function mostrarAbertura(): void {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now();
   const estilo = document.createElement('style');
   estilo.textContent = CSS;
   const tela = document.createElement('div');
@@ -61,10 +69,20 @@ export function mostrarAbertura(): void {
   const remover = () => {
     tela.remove();
     estilo.remove();
+    fechar = null;
+  };
+  fechar = () => {
+    fechar = null;
+    setTimeout(() => tela.classList.add('sair'), Math.max(0, 2100 - (performance.now() - t0)));
   };
   tela.addEventListener('animationend', (ev) => {
     if (ev.animationName === 'ab-sair') remover();
   });
-  setTimeout(remover, 3500); // garantia, caso as animações não rodem
+  setTimeout(remover, 9000); // garantia, caso as animações não rodem ou o configurador demore demais
   tela.addEventListener('pointerdown', remover); // toque para pular
+}
+
+/** O configurador está pronto: a abertura sai assim que a animação terminar. */
+export function fecharAbertura(): void {
+  fechar?.();
 }

@@ -1,5 +1,5 @@
 // Entrada do protótipo autônomo (dist/index.html).
-import { mostrarAbertura } from './abertura.ts';
+import { fecharAbertura, mostrarAbertura } from './abertura.ts';
 import { mount } from './app.ts';
 import { definirCatalogo } from './catalogo.ts';
 import { prepararInstalacao } from './instalar.ts';
@@ -16,7 +16,7 @@ document.head.append(estilo);
 async function carregarCatalogo(): Promise<void> {
   if (!location.protocol.startsWith('http')) return;
   try {
-    const resp = await fetch('./catalogo.json', { cache: 'no-cache', signal: AbortSignal.timeout(4000) });
+    const resp = await fetch('./catalogo.json', { cache: 'no-cache', signal: AbortSignal.timeout(2500) });
     if (!resp.ok) return;
     // sem catalogo.json, muitos servidores devolvem a própria página (HTML): não é erro
     if (!(resp.headers.get('content-type') ?? '').includes('json')) return;
@@ -35,4 +35,5 @@ carregarCatalogo().finally(() => {
   // exposto para depuração no console do navegador
   (window as unknown as Record<string, unknown>).rack = inst;
   prepararInstalacao();
+  fecharAbertura();
 });
